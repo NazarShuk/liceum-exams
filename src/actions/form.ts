@@ -7,6 +7,7 @@ import { env } from "cloudflare:workers";
 import { logErrorEvent, logEvent } from "../lib/analytics";
 import { deleteFormIfUnused } from "../lib/forms";
 import { answerFileKeys, fileKeyFor, isFileKey, uploadError } from "../lib/uploads";
+import { cleanInput, cleanList, cleanText } from "@lib/inputs";
 import { verifyTurnstile } from "../lib/turnstile";
 import { enforceRateLimit } from "../lib/rate-limit";
 import { APPLICATION_STATUSES } from "../lib/status";
@@ -15,7 +16,10 @@ import type { Locale } from "@i18n/config";
 
 type Schema = NonNullable<(typeof forms.$inferSelect)["schema"]>;
 type Field = Schema[number];
-const birthDate = z.string().min(1, "validation.birthDateRequired").pipe(z.coerce.date());
+/** Cleans a string before validation, so whitespace-only input fails the `min(1)` checks. */
+const cleaned = <T extends z.ZodType>(schema: T) => z.preprocess(cleanInput, schema);
+
+const birthDate = cleaned(z.string().min(1, "validation.birthDateRequired")).pipe(z.coerce.date());
 
 const optionalId = z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),
@@ -90,17 +94,13 @@ async function collectAnswers(
     for (const field of form.schema) {
         const key = "form-" + field.slug;
         const label = field.title || field.slug;
-        let value =
-            field.type === "multiselect"
-                ? rawForm
-                    ? rawForm
-                          .getAll(key)
-                          .map(String)
-                          .filter((v) => v !== "")
-                    : (input[key] ?? [])
-                : rawForm
-                  ? (rawForm.get(key) ?? "")
-                  : (input[key] ?? "");
+        const raw = rawForm ? (field.type === "multiselect" ? rawForm.getAll(key) : rawForm.get(key)) : input[key];
+        let value: unknown;
+        if (field.type === "multiselect") {
+            value = cleanList(Array.isArray(raw) ? raw : raw == null ? [] : [raw]);
+        } else {
+            value = cleanInput(raw ?? "");
+        }
 
         if (field.type === "file") {
             // A file uploaded on selection wins; the file input stays only as a no-JS fallback.
@@ -181,19 +181,19 @@ export const submitForm = defineAction({
         draftId: optionalId,
 
         studentId: optionalId,
-        studentfirstName: z.string().min(1, "validation.studentFirstNameRequired"),
-        studentlastName: z.string().min(1, "validation.studentLastNameRequired"),
-        studentmiddleName: z.string().optional(),
+        studentfirstName: cleaned(z.string().min(1, "validation.studentFirstNameRequired")),
+        studentlastName: cleaned(z.string().min(1, "validation.studentLastNameRequired")),
+        studentmiddleName: cleaned(z.string().optional()),
 
         studentBirthDate: birthDate,
-        studentTelephone: z.string().regex(/^380\d{9}$/, "validation.phoneFormat"),
+        studentTelephone: cleaned(z.string().regex(/^380\d{9}$/, "validation.phoneFormat")),
 
-        parentfirstName: z.string().min(1, "validation.firstNameRequired"),
-        parentlastName: z.string().min(1, "validation.lastNameRequired"),
-        parentmiddleName: z.string().optional(),
+        parentfirstName: cleaned(z.string().min(1, "validation.firstNameRequired")),
+        parentlastName: cleaned(z.string().min(1, "validation.lastNameRequired")),
+        parentmiddleName: cleaned(z.string().optional()),
 
         parentBirthDate: birthDate,
-        parentTelephone: z.string().regex(/^380\d{9}$/, "validation.phoneFormat"),
+        parentTelephone: cleaned(z.string().regex(/^380\d{9}$/, "validation.phoneFormat")),
     }),
     handler: async (input, context) => {
         try {
@@ -615,17 +615,17 @@ export const saveDraft = defineAction({
         draftId: optionalId,
         studentId: optionalId,
 
-        studentfirstName: z.string().optional(),
-        studentlastName: z.string().optional(),
-        studentmiddleName: z.string().optional(),
-        studentBirthDate: z.string().optional(),
-        studentTelephone: z.string().optional(),
+        studentfirstName: cleaned(z.string().optional()),
+        studentlastName: cleaned(z.string().optional()),
+        studentmiddleName: cleaned(z.string().optional()),
+        studentBirthDate: cleaned(z.string().optional()),
+        studentTelephone: cleaned(z.string().optional()),
 
-        parentfirstName: z.string().optional(),
-        parentlastName: z.string().optional(),
-        parentmiddleName: z.string().optional(),
-        parentBirthDate: z.string().optional(),
-        parentTelephone: z.string().optional(),
+        parentfirstName: cleaned(z.string().optional()),
+        parentlastName: cleaned(z.string().optional()),
+        parentmiddleName: cleaned(z.string().optional()),
+        parentBirthDate: cleaned(z.string().optional()),
+        parentTelephone: cleaned(z.string().optional()),
     }),
     handler: async (input, context) => {
         try {
@@ -669,35 +669,33 @@ export const saveDraft = defineAction({
             for (const field of form.schema) {
                 const key = "form-" + field.slug;
                 const uploadedKey = rawForm?.get("upload-" + field.slug);
+                const rawAnswer = rawForm
+                    ? field.type === "multiselect"
+                        ? rawForm.getAll(key)
+                        : rawForm.get(key)
+                    : (input as Record<string, unknown>)[key];
                 answers[field.slug] =
                     field.type === "file"
                         ? isFileKey(uploadedKey, context.locals.user.id, field.slug)
                             ? { key: uploadedKey }
                             : ""
                         : field.type === "multiselect"
-                          ? rawForm
-                              ? rawForm
-                                    .getAll(key)
-                                    .map(String)
-                                    .filter((v) => v !== "")
-                              : []
-                          : rawForm
-                            ? (rawForm.get(key) ?? "")
-                            : ((input as Record<string, unknown>)[key] ?? "");
+                          ? cleanList(Array.isArray(rawAnswer) ? rawAnswer : rawAnswer == null ? [] : [rawAnswer])
+                          : cleanInput(rawAnswer ?? "");
             }
             answers.__student = {
-                firstName: (input.studentfirstName ?? "").trim(),
-                lastName: (input.studentlastName ?? "").trim(),
-                middleName: (input.studentmiddleName ?? "").trim(),
+                firstName: cleanText(input.studentfirstName ?? ""),
+                lastName: cleanText(input.studentlastName ?? ""),
+                middleName: cleanText(input.studentmiddleName ?? ""),
                 birthDate: input.studentBirthDate ?? "",
-                telephone: (input.studentTelephone ?? "").trim(),
+                telephone: cleanText(input.studentTelephone ?? ""),
             };
             answers.__parent = {
-                firstName: (input.parentfirstName ?? "").trim(),
-                lastName: (input.parentlastName ?? "").trim(),
-                middleName: (input.parentmiddleName ?? "").trim(),
+                firstName: cleanText(input.parentfirstName ?? ""),
+                lastName: cleanText(input.parentlastName ?? ""),
+                middleName: cleanText(input.parentmiddleName ?? ""),
                 birthDate: input.parentBirthDate ?? "",
-                telephone: (input.parentTelephone ?? "").trim(),
+                telephone: cleanText(input.parentTelephone ?? ""),
             };
 
             let studentId: number | null = null;
