@@ -266,6 +266,8 @@ export const en: Record<keyof typeof uk, string> = {
     "profileEditor.newForm": "New form",
     "profileEditor.noFormSelected": "No form has been selected for this profile yet.",
     "profileEditor.createFormButton": "Create form",
+    "profileEditor.startFrom": "Start from",
+    "profileEditor.blankForm": "An empty form",
 
     "formEditor.titlePlaceholder": "Form name",
     "formEditor.descriptionPlaceholder": "Description",

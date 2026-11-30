@@ -54,7 +54,8 @@
             };
         }
 
-        savedSnapshot = currentSnapshot();
+        // A copy arrives pre-filled with id 0: its content still has to be saved as a new form.
+        savedSnapshot = loadedForm && loadedForm.id <= 0 ? "" : currentSnapshot();
         mounted = true;
         const preventLeavingWithUnsavedChanges = (event: BeforeUnloadEvent) => {
             if (currentSnapshot() !== savedSnapshot) {

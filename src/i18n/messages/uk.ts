@@ -263,6 +263,8 @@ export const uk = {
     "profileEditor.newForm": "Нова форма",
     "profileEditor.noFormSelected": "Для цього профілю ще не обрано форму.",
     "profileEditor.createFormButton": "Створити форму",
+    "profileEditor.startFrom": "Почати з",
+    "profileEditor.blankForm": "Порожньої форми",
 
     "formEditor.titlePlaceholder": "Назва форми",
     "formEditor.descriptionPlaceholder": "Опис",

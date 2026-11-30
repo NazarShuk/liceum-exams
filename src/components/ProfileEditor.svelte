@@ -44,6 +44,20 @@
     let editingForm = $derived(
         typeof editingFormId === "number" ? forms.find(({ id }) => id === editingFormId) : undefined,
     );
+    // While creating a new form, an existing one can be used as a starting point. It is cloned with
+    // id 0 so saving creates a new form instead of editing the original.
+    let copySourceId = $state<number | "">("");
+    let copySourceForm = $derived.by(() => {
+        const source = forms.find(({ id }) => id === copySourceId);
+        if (!source) return undefined;
+        return {
+            ...source,
+            id: 0,
+            title: source.title + t("formEditor.copySuffix"),
+            description: source.description ?? "",
+            schema: source.schema.map((field) => ({ ...field, options: [...(field.options ?? [])] })),
+        };
+    });
     let formEditor = $state<
         { save: (ownerProfileId?: number) => Promise<boolean>; isDirty: () => boolean } | undefined
     >();
@@ -78,10 +92,12 @@
         const select = event.currentTarget;
         if (select.value === "-1") {
             syncFormSelect();
+            copySourceId = "";
             editingFormId = "new";
             return;
         }
         profile.formId = select.value === "" ? null : Number(select.value);
+        copySourceId = "";
         editingFormId = profile.formId;
     }
     let loading = $state(false);
@@ -113,6 +129,7 @@
         const exists = forms.some(({ id }) => id === updated.id);
         forms = exists ? forms.map((form) => (form.id === updated.id ? updated : form)) : [...forms, updated];
         profile.formId = updated.id;
+        copySourceId = "";
         editingFormId = updated.id;
         onFormSaved?.(updated);
         // The action links the form to this profile too, so keep the profile snapshot in sync.
@@ -122,6 +139,7 @@
     function handleFormDeleted(formId: number) {
         forms = forms.filter((form) => form.id !== formId);
         if (profile.formId === formId) profile.formId = null;
+        if (copySourceId === formId) copySourceId = "";
         editingFormId = null;
         onFormDeleted?.(formId);
         // The action already unlinks the form, so the deleted id must not keep the profile marked dirty.
@@ -266,7 +284,7 @@
             {#key editingFormId}
                 <FormEditor
                     bind:this={formEditor}
-                    loadedForm={editingForm}
+                    loadedForm={editingForm ?? copySourceForm}
                     profileId={profile.id > 0 ? profile.id : undefined}
                     {locale}
                     onSaved={handleFormSaved}
@@ -278,9 +296,22 @@
         <section class="card flex flex-col items-start gap-5 bg-white lg:col-span-3">
             <h3>{t("profileEditor.profileForm")}</h3>
             <p class="opacity-75">{t("profileEditor.noFormSelected")}</p>
-            <button type="button" class="btn-default" onclick={() => (editingFormId = "new")}>
-                {t("profileEditor.createFormButton")}
-            </button>
+            <div class="flex flex-wrap items-end gap-3">
+                {#if forms.length > 0}
+                    <label class="flex flex-col gap-1">
+                        {t("profileEditor.startFrom")}
+                        <select class="w-full" bind:value={copySourceId}>
+                            <option value="">{t("profileEditor.blankForm")}</option>
+                            {#each forms as form (form.id)}
+                                <option value={form.id}>{form.title}</option>
+                            {/each}
+                        </select>
+                    </label>
+                {/if}
+                <button type="button" class="btn-default" onclick={() => (editingFormId = "new")}>
+                    {t("profileEditor.createFormButton")}
+                </button>
+            </div>
         </section>
     {/if}
 </div>
