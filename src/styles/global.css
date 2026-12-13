@@ -95,19 +95,19 @@ body {
 }
 
 h1 {
-    @apply text-[56px]/[64px]; /*text-[26px]/[38px]*/
+    @apply text-[32px]/[38px] sm:text-[40px]/[46px] lg:text-[56px]/[64px];
     @apply text-black;
 }
 h2 {
-    @apply text-[38px]/[40px]; /*text-[20px]/[24px]*/
+    @apply text-[24px]/[30px] sm:text-[30px]/[34px] lg:text-[38px]/[40px];
     @apply text-black;
 }
 h3 {
-    @apply text-[28px]/[32px]; /*text-[18px]/[24px]*/
+    @apply text-[20px]/[26px] sm:text-[24px]/[28px] lg:text-[28px]/[32px];
     @apply text-black;
 }
 h4 {
-    @apply text-[24px]/[32px]; /*text-[16px]/[20px]*/
+    @apply text-[18px]/[24px] sm:text-[20px]/[26px] lg:text-[24px]/[32px];
     @apply text-black;
 }
 .btn-default {
