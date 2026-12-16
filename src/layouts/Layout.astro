@@ -8,6 +8,7 @@ import LanguageSwitcher from "@components/LanguageSwitcher.astro";
 import { LOCALES, localizePath, localeTag, normalizePath, stripLocale } from "@i18n/config";
 import { useTranslations } from "@i18n/index";
 import { liceumLogoVstup } from "@i18n/logos";
+import hryak from "../assets/hryak.png";
 
 interface Props {
     className?: string;
@@ -97,7 +98,12 @@ const icons = [
         <ClientRouter />
         <title>{title ? title + " - " : ""}{t("common.appName")}</title>
     </head>
-    <body class="flex min-h-screen flex-col">
+    <body
+        class="flex min-h-screen flex-col"
+        data-hryak-src={hryak.src}
+        data-hryak-width={hryak.width}
+        data-hryak-height={hryak.height}
+    >
         {showChrome && (
             <div
                 id="layout-controls"
@@ -134,6 +140,10 @@ const icons = [
 </html>
 
 <script>
+    import { installHryakPhysics } from "@lib/hryak";
+
+    installHryakPhysics();
+
     const root = document.documentElement;
 
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
