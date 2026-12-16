@@ -77,6 +77,24 @@ export function createCarta(locale: Locale) {
 /** Ukrainian instance used for server-side rendering of stored news. */
 export const carta = createCarta("uk");
 
+const markdownImagePattern = /!\[([^\]]*)\]\(\s*(?:<([^>]+)>|((?:[^\s()]|\([^\s()]*\))+))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+
+export interface MarkdownImage {
+    src: string;
+    alt: string;
+}
+
+/** Returns the first image embedded in markdown content, if it has a safe URL. */
+export function markdownFirstImage(content: string): MarkdownImage | null {
+    const source = content.replace(/```[\s\S]*?```/g, " ");
+    for (const match of source.matchAll(markdownImagePattern)) {
+        const src = match[2] ?? match[3];
+        if (!src || !/^(https?:|\/|\.)/i.test(src)) continue;
+        return { src, alt: match[1] };
+    }
+    return null;
+}
+
 export function markdownExcerpt(content: string, maxLength = 160): string {
     return content
         .replace(/```[\s\S]*?```/g, " ")

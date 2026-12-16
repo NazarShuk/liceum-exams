@@ -1,7 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { getDrizzle } from "@db/drizzle";
-import { markdownExcerpt } from "../../lib/markdown";
+import { markdownExcerpt, markdownFirstImage } from "../../lib/markdown";
 import { dbTimestamp, parseDbDate } from "@lib/dates";
 import { users } from "@db/schema";
 import { eq } from "drizzle-orm";
@@ -72,40 +72,62 @@ const newsPath = localizePath(locale, "/news");
             </div>
         </form>
         {filteredNews.length === 0 && <p class="mt-5">{news.length === 0 ? t("news.empty") : t("news.noResults")}</p>}
-        <ul class="mt-5 list-colors">
-            {filteredNews.map((item) => (
-                <li>
-                    <div class="card mb-5">
-                        <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-center gap-2">
-                                {item.pinned && (
-                                    <span
-                                        class="material-symbols-outlined text-[20px] text-diia-grey"
-                                        title={t("news.pinned")}
-                                        aria-label={t("news.pinned")}
-                                        role="img"
-                                    >
-                                        push_pin
-                                    </span>
-                                )}
+        <ul class="mt-5 grid list-colors grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredNews.map((item) => {
+                const image = markdownFirstImage(item.content);
+                return (
+                    <li class="min-w-0">
+                        <article class="card flex h-full flex-col overflow-hidden">
+                            {image && (
                                 <a
-                                    href={`${newsPath}?tag=${encodeURIComponent(item.tag)}`}
-                                    class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-liceum-blue transition-colors hover:brightness-95"
+                                    href={localizePath(locale, `/news/${item.id}`)}
+                                    tabindex="-1"
+                                    aria-hidden="true"
+                                    class="-mx-6 -mt-7 mb-5 block shrink-0 overflow-hidden"
                                 >
-                                    {item.tag}
+                                    <img
+                                        src={image.src}
+                                        alt=""
+                                        class="aspect-video w-full object-cover"
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
                                 </a>
+                            )}
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    {item.pinned && (
+                                        <span
+                                            class="material-symbols-outlined text-[20px] text-diia-grey"
+                                            title={t("news.pinned")}
+                                            aria-label={t("news.pinned")}
+                                            role="img"
+                                        >
+                                            push_pin
+                                        </span>
+                                    )}
+                                    <a
+                                        href={`${newsPath}?tag=${encodeURIComponent(item.tag)}`}
+                                        class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-liceum-blue transition-colors hover:brightness-95"
+                                    >
+                                        {item.tag}
+                                    </a>
+                                </div>
+                                <time
+                                    datetime={parseDbDate(item.createdAt).toISOString()}
+                                    class="text-sm text-black/60"
+                                >
+                                    {formatDate(parseDbDate(item.createdAt), locale)}
+                                </time>
                             </div>
-                            <time datetime={parseDbDate(item.createdAt).toISOString()} class="text-sm text-black/60">
-                                {formatDate(parseDbDate(item.createdAt), locale)}
-                            </time>
-                        </div>
-                        <a href={localizePath(locale, `/news/${item.id}`)} class="mt-2 block">
-                            <h4>{item.title}</h4>
-                            <p class="text-black/65">{markdownExcerpt(item.content, 160)}</p>
-                        </a>
-                    </div>
-                </li>
-            ))}
+                            <a href={localizePath(locale, `/news/${item.id}`)} class="mt-2 flex flex-1 flex-col">
+                                <h4 class="line-clamp-2">{item.title}</h4>
+                                <p class="line-clamp-3 text-black/65">{markdownExcerpt(item.content, 160)}</p>
+                            </a>
+                        </article>
+                    </li>
+                );
+            })}
         </ul>
     </section>
 </Layout>
