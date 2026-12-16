@@ -76,25 +76,25 @@ const newsPath = localizePath(locale, "/news");
             {filteredNews.map((item) => {
                 const image = markdownFirstImage(item.content);
                 return (
-                    <li class="min-w-0">
-                        <article class="card flex h-full flex-col overflow-hidden">
+                    <li class="flex min-w-0">
+                        <article class="card flex h-full w-full flex-col overflow-hidden">
                             {image && (
                                 <a
                                     href={localizePath(locale, `/news/${item.id}`)}
                                     tabindex="-1"
                                     aria-hidden="true"
-                                    class="-mx-6 -mt-7 mb-5 block shrink-0 overflow-hidden"
+                                    class="-mx-6 -mt-7 mb-5 flex flex-1 items-center justify-center overflow-hidden"
                                 >
                                     <img
                                         src={image.src}
                                         alt=""
-                                        class="aspect-video w-full object-cover"
+                                        class="block h-auto w-full"
                                         loading="lazy"
                                         decoding="async"
                                     />
                                 </a>
                             )}
-                            <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="mt-auto flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex flex-wrap items-center gap-2">
                                     {item.pinned && (
                                         <span
@@ -120,7 +120,7 @@ const newsPath = localizePath(locale, "/news");
                                     {formatDate(parseDbDate(item.createdAt), locale)}
                                 </time>
                             </div>
-                            <a href={localizePath(locale, `/news/${item.id}`)} class="mt-2 flex flex-1 flex-col">
+                            <a href={localizePath(locale, `/news/${item.id}`)} class="mt-2 flex flex-col">
                                 <h4 class="line-clamp-2">{item.title}</h4>
                                 <p class="line-clamp-3 text-black/65">{markdownExcerpt(item.content, 160)}</p>
                             </a>
