@@ -101,31 +101,34 @@ const news = await db.query.news.findMany({
                                     href={localizePath(locale, `/news/${item.id}`)}
                                     tabindex="-1"
                                     aria-hidden="true"
-                                    class="-mx-6 -mt-7 mb-5 flex flex-1 items-center justify-center overflow-hidden"
+                                    class="-mx-6 -mt-7 mb-5 block aspect-video shrink-0 overflow-hidden"
                                 >
                                     <img
                                         src={image.src}
                                         alt=""
-                                        class="block h-auto w-full"
+                                        class="block h-full w-full object-cover"
                                         loading="lazy"
                                         decoding="async"
                                     />
                                 </a>
                             )}
-                            <div class="mt-auto flex items-center justify-between gap-3">
+                            <div class="flex items-center justify-between gap-3">
                                 <a
                                     href={`${localizePath(locale, "/news")}?tag=${encodeURIComponent(item.tag)}`}
                                     class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-liceum-blue transition-colors hover:brightness-95"
                                 >
                                     {item.tag}
                                 </a>
-                                <time datetime={parseDbDate(item.createdAt).toISOString()} class="text-sm text-black/60">
+                                <time
+                                    datetime={parseDbDate(item.createdAt).toISOString()}
+                                    class="text-sm text-black/60"
+                                >
                                     {formatDate(parseDbDate(item.createdAt), locale)}
                                 </time>
                             </div>
-                            <a class="mt-4 flex flex-col gap-4" href={localizePath(locale, `/news/${item.id}`)}>
-                                <h3 class="news-card-title">{item.title}</h3>
-                                <p class="text-black/65">{markdownExcerpt(item.content, 120)}</p>
+                            <a class="mt-4 flex flex-1 flex-col gap-4" href={localizePath(locale, `/news/${item.id}`)}>
+                                <h3 class="news-card-title line-clamp-2 min-h-14">{item.title}</h3>
+                                <p class="line-clamp-3 min-h-18 text-black/65">{markdownExcerpt(item.content, 120)}</p>
                             </a>
                         </article>
                     );
