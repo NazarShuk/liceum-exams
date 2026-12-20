@@ -25,7 +25,7 @@ export const GET = (async (context) => {
     if (context.url.searchParams.has("start")) {
         const nonce = crypto.randomUUID();
         const inviteId = (context.url.searchParams.get("invite") ?? "").slice(0, 64);
-        context.cookies.set("oauth_state", `${nonce}|${inviteId ? `inviteId=${inviteId}` : ""}`, {
+        context.cookies.set("oauth_state", `${nonce}|${inviteId}`, {
             httpOnly: true,
             secure: true,
             sameSite: "lax",

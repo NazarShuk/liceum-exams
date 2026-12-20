@@ -1,6 +1,6 @@
 import { ActionError, defineAction } from "astro:actions";
 import { z } from "astro/zod";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDrizzle } from "@db/drizzle";
 import { applications, groups, groupsToApplications, groupsToTeachers, users } from "@db/schema";
 import { logEvent } from "@lib/analytics";
@@ -36,22 +36,32 @@ export const createGroup = defineAction({
             const existingApplications = await db
                 .select({ id: applications.id })
                 .from(applications)
-                .where(inArray(applications.id, applicationIds));
+                .where(and(inArray(applications.id, applicationIds), eq(applications.state, "submitted")));
             if (existingApplications.length !== applicationIds.length) {
                 throw new ActionError({ code: "BAD_REQUEST", message: "errors.someApplicationsNotFound" });
             }
             await validateTeacherIds(db, teacherIds);
 
-            const [group] = await db.insert(groups).values({ title: input.title }).returning({ id: groups.id });
-
-            await db
-                .insert(groupsToApplications)
-                .values(applicationIds.map((applicationId) => ({ groupId: group.id, applicationId })));
-            if (teacherIds.length) {
-                await db
-                    .insert(groupsToTeachers)
-                    .values(teacherIds.map((teacherId) => ({ groupId: group.id, teacherId })));
-            }
+            const groupId = sql`(SELECT MAX(id) FROM groups)`;
+            const [groupResult] = await db.batch([
+                db.insert(groups)
+                    .values({
+                        id: sql`(SELECT COALESCE(MAX(id), 0) + 1 FROM groups)`,
+                        title: input.title,
+                    })
+                    .returning({ id: groups.id }),
+                db
+                    .insert(groupsToApplications)
+                    .values(applicationIds.map((applicationId) => ({ groupId, applicationId }))),
+                ...(teacherIds.length
+                    ? [
+                          db
+                              .insert(groupsToTeachers)
+                              .values(teacherIds.map((teacherId) => ({ groupId, teacherId }))),
+                      ]
+                    : []),
+            ]);
+            const [group] = groupResult as { id: number }[];
 
             logEvent({
                 type: "group_create",
@@ -97,22 +107,31 @@ export const submitGroupEdit = defineAction({
             const existingApplications = await db
                 .select({ id: applications.id })
                 .from(applications)
-                .where(inArray(applications.id, applicationIds));
+                .where(and(inArray(applications.id, applicationIds), eq(applications.state, "submitted")));
             if (existingApplications.length !== applicationIds.length) {
                 throw new ActionError({ code: "BAD_REQUEST", message: "errors.someApplicationsNotFound" });
             }
 
-            await db.update(groups).set({ title: input.title }).where(eq(groups.id, input.groupId));
-            await db.delete(groupsToTeachers).where(eq(groupsToTeachers.groupId, input.groupId));
-            if (teacherIds.length) {
-                await db
-                    .insert(groupsToTeachers)
-                    .values(teacherIds.map((teacherId) => ({ groupId: input.groupId, teacherId })));
-            }
-            await db.delete(groupsToApplications).where(eq(groupsToApplications.groupId, input.groupId));
-            await db
-                .insert(groupsToApplications)
-                .values(applicationIds.map((applicationId) => ({ groupId: input.groupId, applicationId })));
+            await db.batch([
+                db.update(groups).set({ title: input.title }).where(eq(groups.id, input.groupId)),
+                db.delete(groupsToTeachers).where(eq(groupsToTeachers.groupId, input.groupId)),
+                ...(teacherIds.length
+                    ? [
+                          db
+                              .insert(groupsToTeachers)
+                              .values(teacherIds.map((teacherId) => ({ groupId: input.groupId, teacherId }))),
+                      ]
+                    : []),
+                db.delete(groupsToApplications).where(eq(groupsToApplications.groupId, input.groupId)),
+                db
+                    .insert(groupsToApplications)
+                    .values(
+                        applicationIds.map((applicationId) => ({
+                            groupId: input.groupId,
+                            applicationId,
+                        })),
+                    ),
+            ]);
 
             logEvent({
                 type: "group_update",
@@ -187,7 +206,7 @@ export const addApplicationsToGroup = defineAction({
             const existingApplications = await db
                 .select({ id: applications.id })
                 .from(applications)
-                .where(inArray(applications.id, applicationIds));
+                .where(and(inArray(applications.id, applicationIds), eq(applications.state, "submitted")));
             if (existingApplications.length !== applicationIds.length) {
                 throw new ActionError({ code: "BAD_REQUEST", message: "errors.someApplicationsNotFound" });
             }
