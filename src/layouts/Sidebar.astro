@@ -65,6 +65,12 @@ const authLinks: { nameKey: MessageKey; href?: string; visible: boolean; icon?: 
         visible: user?.role === "admin",
         icon: "manage_accounts",
     },
+    {
+        nameKey: "nav.analytics",
+        href: "/admin/analytics",
+        visible: user?.role === "admin",
+        icon: "monitoring",
+    },
 ];
 
 const guestLinks: { nameKey: MessageKey; href?: string; visible: boolean; icon?: string }[] = [

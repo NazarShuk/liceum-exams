@@ -1,0 +1,435 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { localizePath, localeTag } from "@i18n/config";
+import { formatDate } from "@i18n/dates";
+import { useTranslations } from "@i18n/index";
+import type { MessageKey } from "@i18n/index";
+import {
+    ANALYTICS_RANGES,
+    ANALYTICS_SOURCES,
+    fetchAnalytics,
+    parseAnalyticsRange,
+    parseAnalyticsSource,
+    parseAnalyticsTimestamp,
+    type AnalyticsData,
+    type AnalyticsRange,
+} from "@lib/analytics-query";
+
+const locale = Astro.locals.locale;
+const t = useTranslations(locale);
+const basePath = localizePath(locale, "/admin/analytics");
+
+const range = parseAnalyticsRange(Astro.url.searchParams.get("range"));
+const source = parseAnalyticsSource(Astro.url.searchParams.get("source"));
+const query = (Astro.url.searchParams.get("q") ?? "").trim();
+const requestedPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+const pageSize = 50;
+
+let data: AnalyticsData | null = null;
+try {
+    data = await fetchAnalytics({ range, source, query, page, pageSize });
+} catch (error) {
+    console.error("Analytics query failed", error);
+}
+
+const rangeOptions = Object.keys(ANALYTICS_RANGES) as AnalyticsRange[];
+const rangeLabelKeys: Record<AnalyticsRange, MessageKey> = {
+    "1d": "admin.analytics.range.1d",
+    "7d": "admin.analytics.range.7d",
+    "30d": "admin.analytics.range.30d",
+    "90d": "admin.analytics.range.90d",
+};
+const sourceLabelKeys: Record<(typeof ANALYTICS_SOURCES)[number], MessageKey> = {
+    server: "admin.analytics.source.server",
+    client: "admin.analytics.source.client",
+    user: "admin.analytics.source.user",
+    admin: "admin.analytics.source.admin",
+};
+
+function sourceLabel(value: string): string {
+    return value in sourceLabelKeys ? t(sourceLabelKeys[value as keyof typeof sourceLabelKeys]) : value || "-";
+}
+
+function analyticsUrl(
+    overrides: { range?: AnalyticsRange; source?: string | null; q?: string; page?: number } = {},
+): string {
+    const nextRange = overrides.range ?? range;
+    const nextSource = overrides.source === undefined ? source : overrides.source;
+    const nextQuery = overrides.q === undefined ? query : overrides.q;
+    const nextPage = overrides.page ?? 1;
+
+    const params = new URLSearchParams();
+    if (nextRange !== "7d") params.set("range", nextRange);
+    if (nextSource) params.set("source", nextSource);
+    if (nextQuery) params.set("q", nextQuery);
+    if (nextPage > 1) params.set("page", String(nextPage));
+    const search = params.toString();
+    return search ? `${basePath}?${search}` : basePath;
+}
+
+const hasFilters = range !== "7d" || Boolean(source) || Boolean(query);
+const numberFormat = new Intl.NumberFormat(localeTag(locale));
+const formatNumber = (value: number) => numberFormat.format(value);
+
+const summary = data?.summary ?? { events: 0, types: 0, actors: 0, adminActions: 0 };
+const sources = data?.sources ?? [];
+const topTypes = data?.topTypes ?? [];
+const maxSource = Math.max(1, ...sources.map((item) => item.count));
+const maxType = Math.max(1, ...topTypes.map((item) => item.count));
+
+const events = (data?.events ?? []).map((event) => {
+    const date = parseAnalyticsTimestamp(event.timestamp);
+    return {
+        ...event,
+        isoTime: date?.toISOString() ?? "",
+        displayTime: date ? formatDate(date, locale, "d MMM yyyy, HH:mm:ss") : event.timestamp,
+    };
+});
+
+const timeline = (data?.timeline ?? []).map((point) => ({
+    ...point,
+    shortLabel: formatDate(point.bucket, locale, range === "1d" ? "HH:mm" : "d MMM"),
+    longLabel: formatDate(point.bucket, locale, range === "1d" ? "d MMM yyyy, HH:mm" : "d MMM yyyy"),
+}));
+const maxTimeline = Math.max(1, ...timeline.map((point) => point.count));
+const timelineLabelEvery = Math.max(1, Math.ceil(timeline.length / 8));
+
+const totalEvents = summary.events;
+const totalPages = Math.max(1, Math.ceil(totalEvents / pageSize));
+const rangeFrom = totalEvents === 0 ? 0 : (page - 1) * pageSize + 1;
+const rangeTo = Math.min(totalEvents, page * pageSize);
+const stats = [
+    { label: t("admin.analytics.stats.events"), value: summary.events },
+    { label: t("admin.analytics.stats.types"), value: summary.types },
+    { label: t("admin.analytics.stats.actors"), value: summary.actors },
+    { label: t("admin.analytics.stats.adminActions"), value: summary.adminActions },
+];
+
+function barPercent(count: number, max: number): string {
+    if (count <= 0) return "0%";
+    return `${Math.max(4, Math.round((count / max) * 100))}%`;
+}
+---
+
+<Layout title={t("admin.analytics.title")}>
+    <section class="space-y-5 pb-8">
+        <h1>{t("admin.analytics.title")}</h1>
+
+        <form
+            method="get"
+            action={basePath}
+            class="grid gap-4 rounded-2xl border border-diia-bright-grey bg-card p-4 sm:flex sm:flex-wrap sm:items-end"
+            role="search"
+        >
+            <label class="min-w-0">
+                <span class="block text-sm text-black/60">{t("admin.analytics.rangeLabel")}</span>
+                <select name="range" class="min-w-40" onchange="this.form.requestSubmit()">
+                    {rangeOptions.map((value) => (
+                        <option value={value} selected={value === range}>
+                            {t(rangeLabelKeys[value])}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label class="min-w-0">
+                <span class="block text-sm text-black/60">{t("admin.analytics.sourceLabel")}</span>
+                <select name="source" class="min-w-40" onchange="this.form.requestSubmit()">
+                    <option value="" selected={!source}>
+                        {t("admin.analytics.allSources")}
+                    </option>
+                    {ANALYTICS_SOURCES.map((value) => (
+                        <option value={value} selected={value === source}>
+                            {t(sourceLabelKeys[value])}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label class="min-w-0 sm:flex-1">
+                <span class="block text-sm text-black/60">{t("admin.analytics.searchLabel")}</span>
+                <input
+                    type="search"
+                    name="q"
+                    value={query}
+                    placeholder={t("admin.analytics.searchPlaceholder")}
+                    class="w-full"
+                />
+            </label>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="submit" class="btn-default">
+                    {t("admin.analytics.apply")}
+                </button>
+                {hasFilters && (
+                    <a href={analyticsUrl({ range: "7d", source: null, q: "", page: 1 })}>
+                        {t("admin.analytics.reset")}
+                    </a>
+                )}
+            </div>
+        </form>
+
+        {!data ? (
+            <p class="rounded-2xl border border-diia-bright-grey bg-card p-5 text-diia-red" role="alert">
+                {t("admin.analytics.unavailable")}
+            </p>
+        ) : (
+            <>
+                <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    {stats.map((stat) => (
+                        <div class="rounded-2xl border border-diia-bright-grey bg-card p-4">
+                            <p class="text-sm text-black/60">{stat.label}</p>
+                            <p class="mt-1 text-2xl font-bold tabular-nums sm:text-3xl">{formatNumber(stat.value)}</p>
+                        </div>
+                    ))}
+                </div>
+
+                <div class="rounded-2xl border border-diia-bright-grey bg-card p-4 sm:p-5">
+                    <h2 class="text-[22px] leading-7">{t("admin.analytics.activity.title")}</h2>
+                    {timeline.length === 0 ? (
+                        <p class="mt-3 text-black/60">{t("admin.analytics.activity.empty")}</p>
+                    ) : (
+                        <>
+                            <div class="mt-4 flex gap-2">
+                                <div class="flex h-36 shrink-0 flex-col justify-between text-right text-[11px] leading-none tabular-nums text-black/50">
+                                    <span>{formatNumber(maxTimeline)}</span>
+                                    <span>{formatNumber(Math.round(maxTimeline / 2))}</span>
+                                    <span>0</span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div
+                                        class="flex h-36 items-end gap-px border-b border-diia-bright-grey"
+                                        role="img"
+                                        aria-label={t("admin.analytics.activity.title")}
+                                    >
+                                        {timeline.map((point) => (
+                                            <div class="group relative flex h-full min-w-0 flex-1 items-end">
+                                                <div
+                                                    class={`relative w-full rounded-t ${point.count > 0 ? "bg-liceum-blue" : "bg-diia-bright-grey/60"}`}
+                                                    style={`height: ${point.count > 0 ? barPercent(point.count, maxTimeline) : "2px"}`}
+                                                >
+                                                    {point.count > 0 && (
+                                                        <span class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded bg-black px-2 py-1 text-xs text-white shadow group-hover:block">
+                                                            {t("admin.analytics.activity.barLabel", {
+                                                                date: point.longLabel,
+                                                                count: formatNumber(point.count),
+                                                            })}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span class="sr-only">
+                                                    {t("admin.analytics.activity.barLabel", {
+                                                        date: point.longLabel,
+                                                        count: formatNumber(point.count),
+                                                    })}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div class="mt-1 flex gap-px text-[11px] text-black/50">
+                                        {timeline.map((point, index) => (
+                                            <span class="min-w-0 flex-1 overflow-hidden text-center whitespace-nowrap">
+                                                {index === timeline.length - 1 || index % timelineLabelEvery === 0
+                                                    ? point.shortLabel
+                                                    : ""}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            <details class="mt-3">
+                                <summary class="cursor-pointer text-sm text-liceum-blue">
+                                    {t("admin.analytics.activity.showTable")}
+                                </summary>
+                                <div class="mt-2 max-h-64 overflow-auto">
+                                    <table class="w-full text-left text-sm">
+                                        <thead>
+                                            <tr class="border-b border-diia-bright-grey text-xs uppercase tracking-wide text-black/60">
+                                                <th class="py-2 pr-3 font-normal">
+                                                    {t("admin.analytics.activity.columnTime")}
+                                                </th>
+                                                <th class="py-2 pr-3 text-right font-normal">
+                                                    {t("admin.analytics.activity.columnEvents")}
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {timeline.map((point) => (
+                                                <tr class="border-b border-diia-bright-grey/60 last:border-0">
+                                                    <td class="py-1.5 pr-3 text-black/70">{point.longLabel}</td>
+                                                    <td class="py-1.5 pr-3 text-right tabular-nums">
+                                                        {formatNumber(point.count)}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                        </>
+                    )}
+                </div>
+
+                <div class="grid gap-3 lg:grid-cols-2">
+                    <div class="rounded-2xl border border-diia-bright-grey bg-card p-4 sm:p-5">
+                        <h2 class="text-[22px] leading-7">{t("admin.analytics.bySource.title")}</h2>
+                        {sources.length === 0 ? (
+                            <p class="mt-3 text-black/60">{t("admin.analytics.breakdown.empty")}</p>
+                        ) : (
+                            <ul class="mt-4 space-y-3">
+                                {sources.map((item) => (
+                                    <li>
+                                        <div class="flex items-center justify-between gap-3 text-sm">
+                                            <span class="truncate" title={sourceLabel(item.name)}>
+                                                {sourceLabel(item.name)}
+                                            </span>
+                                            <span class="shrink-0 tabular-nums text-black/65">
+                                                {formatNumber(item.count)}
+                                            </span>
+                                        </div>
+                                        <div class="mt-1 h-2 overflow-hidden rounded-full bg-diia-bright-grey">
+                                            <div
+                                                class="h-full rounded-full bg-liceum-blue"
+                                                style={`width: ${barPercent(item.count, maxSource)}`}
+                                            ></div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                    <div class="rounded-2xl border border-diia-bright-grey bg-card p-4 sm:p-5">
+                        <h2 class="text-[22px] leading-7">{t("admin.analytics.topTypes.title")}</h2>
+                        {topTypes.length === 0 ? (
+                            <p class="mt-3 text-black/60">{t("admin.analytics.breakdown.empty")}</p>
+                        ) : (
+                            <ul class="mt-4 space-y-3">
+                                {topTypes.map((item) => (
+                                    <li>
+                                        <div class="flex items-center justify-between gap-3 text-sm">
+                                            <span class="truncate font-mono text-xs" title={item.name}>
+                                                {item.name || "-"}
+                                            </span>
+                                            <span class="shrink-0 tabular-nums text-black/65">
+                                                {formatNumber(item.count)}
+                                            </span>
+                                        </div>
+                                        <div class="mt-1 h-2 overflow-hidden rounded-full bg-diia-bright-grey">
+                                            <div
+                                                class="h-full rounded-full bg-liceum-blue"
+                                                style={`width: ${barPercent(item.count, maxType)}`}
+                                            ></div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-diia-bright-grey bg-card p-4 sm:p-5">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 class="text-[22px] leading-7">{t("admin.analytics.events.title")}</h2>
+                        {totalEvents > 0 && (
+                            <p class="text-sm text-black/60">
+                                {t("admin.analytics.events.showing", {
+                                    from: formatNumber(rangeFrom),
+                                    to: formatNumber(rangeTo),
+                                    total: formatNumber(totalEvents),
+                                })}
+                            </p>
+                        )}
+                    </div>
+
+                    {events.length === 0 ? (
+                        <p class="mt-3 text-black/60">{t("admin.analytics.events.empty")}</p>
+                    ) : (
+                        <div class="-mx-4 mt-3 overflow-x-auto sm:-mx-5">
+                            <table class="w-full min-w-[60rem] border-collapse text-left text-sm">
+                                <thead>
+                                    <tr class="border-y border-diia-bright-grey bg-diia-bright-grey/50 text-xs uppercase tracking-wide text-black/60">
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.time")}</th>
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.type")}</th>
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.source")}</th>
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.path")}</th>
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.message")}</th>
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.target")}</th>
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.value")}</th>
+                                        <th class="px-4 py-2.5 font-normal">{t("admin.analytics.table.user")}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {events.map((event) => (
+                                        <tr class="border-b border-diia-bright-grey/70 align-top last:border-0">
+                                            <td
+                                                class="whitespace-nowrap px-4 py-2.5 tabular-nums text-black/70"
+                                                title={event.isoTime}
+                                            >
+                                                {event.displayTime}
+                                            </td>
+                                            <td class="px-4 py-2.5">
+                                                <code class="rounded bg-diia-bright-grey px-1.5 py-0.5 font-mono text-xs text-black">
+                                                    {event.type || "-"}
+                                                </code>
+                                            </td>
+                                            <td class="whitespace-nowrap px-4 py-2.5">{sourceLabel(event.source)}</td>
+                                            <td
+                                                class="max-w-56 truncate px-4 py-2.5 font-mono text-xs"
+                                                title={event.path}
+                                            >
+                                                {event.path || "-"}
+                                            </td>
+                                            <td class="max-w-80 break-words px-4 py-2.5 text-black/80">
+                                                {event.message || "-"}
+                                            </td>
+                                            <td class="whitespace-nowrap px-4 py-2.5">{event.field || "-"}</td>
+                                            <td
+                                                class="max-w-40 truncate px-4 py-2.5 font-mono text-xs"
+                                                title={event.value}
+                                            >
+                                                {event.value || "-"}
+                                            </td>
+                                            <td class="whitespace-nowrap px-4 py-2.5 tabular-nums">
+                                                {event.userId || "-"}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    {totalPages > 1 && (
+                        <div class="mt-4 flex items-center justify-between gap-3">
+                            {page > 1 ? (
+                                <a
+                                    class="rounded-full border border-liceum-blue px-4 py-2 text-sm text-liceum-blue transition-colors hover:bg-liceum-blue/5"
+                                    href={analyticsUrl({ page: page - 1 })}
+                                >
+                                    {t("admin.analytics.events.previous")}
+                                </a>
+                            ) : (
+                                <span class="rounded-full border border-diia-bright-grey px-4 py-2 text-sm text-black/40">
+                                    {t("admin.analytics.events.previous")}
+                                </span>
+                            )}
+                            <span class="text-sm text-black/60 tabular-nums">
+                                {page} / {totalPages}
+                            </span>
+                            {page < totalPages ? (
+                                <a
+                                    class="rounded-full border border-liceum-blue px-4 py-2 text-sm text-liceum-blue transition-colors hover:bg-liceum-blue/5"
+                                    href={analyticsUrl({ page: page + 1 })}
+                                >
+                                    {t("admin.analytics.events.next")}
+                                </a>
+                            ) : (
+                                <span class="rounded-full border border-diia-bright-grey px-4 py-2 text-sm text-black/40">
+                                    {t("admin.analytics.events.next")}
+                                </span>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </>
+        )}
+    </section>
+</Layout>
