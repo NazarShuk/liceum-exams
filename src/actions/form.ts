@@ -2,7 +2,15 @@ import { ActionError, defineAction } from "astro:actions";
 import { z } from "astro/zod";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDrizzle } from "../db/drizzle";
-import { applicationDiagnostics, applications, forms, profiles, users, applicantInvites } from "@db/schema";
+import {
+    applicationDiagnostics,
+    applications,
+    campaignsToProfiles,
+    forms,
+    profiles,
+    users,
+    applicantInvites,
+} from "@db/schema";
 import { env } from "cloudflare:workers";
 import { logErrorEvent, logEvent } from "../lib/analytics";
 import { deleteFormIfUnused } from "../lib/forms";
@@ -12,6 +20,7 @@ import { cleanInput, cleanList, cleanText } from "@lib/inputs";
 import { verifyTurnstile } from "../lib/turnstile";
 import { enforceRateLimit } from "../lib/rate-limit";
 import { APPLICATION_STATUSES } from "../lib/status";
+import { requestSheetSync } from "@lib/sheets/trigger";
 import { translate } from "@i18n/index";
 import type { Locale } from "@i18n/config";
 
@@ -504,6 +513,7 @@ export const submitForm = defineAction({
                     context.locals.user,
                     context.url?.pathname,
                 );
+                requestSheetSync([campaignId], context.locals.cfContext);
                 return { success: true, id: draft.id };
             }
 
@@ -525,6 +535,7 @@ export const submitForm = defineAction({
                 context.locals.user,
                 context.url?.pathname,
             );
+            requestSheetSync([campaignId], context.locals.cfContext);
             return { success: true, id: result[0].id };
         } catch (e) {
             if (e instanceof ActionError) throw e;
@@ -654,6 +665,7 @@ export const updateApplicationAnswers = defineAction({
                 target: "applications",
                 targetId: application.id,
             });
+            requestSheetSync([application.campaignId], context.locals.cfContext);
             return { success: true, id: application.id };
         } catch (e) {
             if (e instanceof ActionError) throw e;
@@ -1020,6 +1032,16 @@ export const submitFormEdit = defineAction({
                 target: "forms",
                 targetId: formId,
             });
+            if (profile) {
+                const assignments = await db
+                    .select({ campaignId: campaignsToProfiles.campaignId })
+                    .from(campaignsToProfiles)
+                    .where(eq(campaignsToProfiles.profileId, profile.id));
+                requestSheetSync(
+                    assignments.map(({ campaignId }) => campaignId),
+                    context.locals.cfContext,
+                );
+            }
             return { success: true, formId };
         } catch (e) {
             if (e instanceof ActionError) throw e;
@@ -1121,6 +1143,7 @@ export const updateApplication = defineAction({
                 targetId: application.id,
                 detail: `status:${input.status}`,
             });
+            requestSheetSync([application.campaignId], context.locals.cfContext);
             return { success: true, status: input.status, notes: input.notes };
         } catch (error) {
             if (error instanceof ActionError) throw error;
@@ -1153,6 +1176,7 @@ export const deleteApplications = defineAction({
                 throw new ActionError({ code: "BAD_REQUEST", message: "errors.applicationsNotFound" });
             }
 
+            const campaignIds = records.map(({ campaignId }) => campaignId);
             const fileKeys = records.flatMap(({ answers }) => answerFileKeys(answers));
             await db.delete(applications).where(inArray(applications.id, input.applicationIds));
             if (fileKeys.length > 0) {
@@ -1166,6 +1190,7 @@ export const deleteApplications = defineAction({
                 targetId: input.applicationIds.join(","),
                 detail: `deleted:${records.length}`,
             });
+            requestSheetSync(campaignIds, context.locals.cfContext);
             return { success: true, deletedCount: records.length };
         } catch (error) {
             if (error instanceof ActionError) throw error;

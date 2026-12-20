@@ -1,0 +1,1 @@
+ALTER TABLE `campaign_sheets` ADD `sync_pending` integer DEFAULT false NOT NULL;

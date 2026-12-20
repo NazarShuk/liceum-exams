@@ -1,7 +1,8 @@
-import { sqliteTable, integer, text, primaryKey } from "drizzle-orm/sqlite-core";
+import { sqliteTable, integer, text, primaryKey, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 import type { ApplicationFieldTiming } from "@lib/application-diagnostics";
+import type { SheetColumn, SheetEditableField, SheetRunSummary } from "@lib/sheets/types";
 
 export const users = sqliteTable("users", {
     id: integer("id").primaryKey({ autoIncrement: true }),
@@ -181,3 +182,97 @@ export const news = sqliteTable("news", {
         .notNull()
         .default(sql`(CURRENT_TIMESTAMP)`),
 });
+
+export const googleSheetsConnections = sqliteTable("google_sheets_connections", {
+    userId: integer("user_id")
+        .primaryKey()
+        .references(() => users.id, { onDelete: "cascade" }),
+    googleEmail: text("google_email").notNull().default(""),
+    refreshToken: text("refresh_token").notNull(),
+    status: text("status", { enum: ["active", "revoked"] })
+        .notNull()
+        .default("active"),
+    createdAt: text("created_at")
+        .notNull()
+        .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+        .notNull()
+        .default(sql`(CURRENT_TIMESTAMP)`)
+        .$onUpdate(() => sql`(CURRENT_TIMESTAMP)`),
+});
+
+export const campaignSheets = sqliteTable("campaign_sheets", {
+    campaignId: integer("campaign_id")
+        .primaryKey()
+        .references(() => campaigns.id, { onDelete: "cascade" }),
+    spreadsheetId: text("spreadsheet_id").notNull().unique(),
+    connectionUserId: integer("connection_user_id")
+        .notNull()
+        .references(() => googleSheetsConnections.userId, { onDelete: "cascade" }),
+    lastSyncedAt: text("last_synced_at"),
+    lastError: text("last_error"),
+    lastRunSummary: text("last_run_summary", { mode: "json" }).$type<SheetRunSummary>(),
+    leaseUntil: integer("lease_until"),
+    leaseOwner: text("lease_owner"),
+    // Set by website actions so a sync that is already running runs once more afterwards.
+    syncPending: integer("sync_pending", { mode: "boolean" }).notNull().default(false),
+    createdAt: text("created_at")
+        .notNull()
+        .default(sql`(CURRENT_TIMESTAMP)`),
+});
+
+export const sheetTabs = sqliteTable(
+    "sheet_tabs",
+    {
+        campaignId: integer("campaign_id")
+            .notNull()
+            .references(() => campaignSheets.campaignId, { onDelete: "cascade" }),
+        formId: integer("form_id")
+            .notNull()
+            .references(() => forms.id, { onDelete: "cascade" }),
+        sheetId: integer("sheet_id").notNull(),
+        title: text("title").notNull(),
+        layout: text("layout", { mode: "json" }).$type<SheetColumn[]>().notNull().default([]),
+    },
+    (t) => [
+        primaryKey({ columns: [t.campaignId, t.formId] }),
+        uniqueIndex("sheet_tabs_campaign_sheet_idx").on(t.campaignId, t.sheetId),
+    ],
+);
+
+// No foreign key to applications: the row must outlive a deleted application so the
+// next sync knows which spreadsheet row to clear.
+export const sheetSyncRows = sqliteTable("sheet_sync_rows", {
+    applicationId: integer("application_id").primaryKey(),
+    campaignId: integer("campaign_id")
+        .notNull()
+        .references(() => campaignSheets.campaignId, { onDelete: "cascade" }),
+    status: text("status").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    snapshot: text("snapshot", { mode: "json" }).notNull().default("{}").$type<Record<string, string>>(),
+    syncedAt: text("synced_at")
+        .notNull()
+        .default(sql`(CURRENT_TIMESTAMP)`),
+});
+
+export const sheetSyncConflicts = sqliteTable(
+    "sheet_sync_conflicts",
+    {
+        id: integer("id").primaryKey({ autoIncrement: true }),
+        campaignId: integer("campaign_id")
+            .notNull()
+            .references(() => campaignSheets.campaignId, { onDelete: "cascade" }),
+        applicationId: integer("application_id")
+            .notNull()
+            .references(() => applications.id, { onDelete: "cascade" }),
+        field: text("field", { enum: ["status", "notes"] })
+            .$type<SheetEditableField>()
+            .notNull(),
+        siteValue: text("site_value").notNull(),
+        sheetValue: text("sheet_value").notNull(),
+        detectedAt: text("detected_at")
+            .notNull()
+            .default(sql`(CURRENT_TIMESTAMP)`),
+    },
+    (t) => [uniqueIndex("sheet_sync_conflicts_app_field_idx").on(t.campaignId, t.applicationId, t.field)],
+);
