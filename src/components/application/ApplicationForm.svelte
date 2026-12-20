@@ -2,6 +2,7 @@
     import { actions, isInputError } from "astro:actions";
     import { onDestroy, onMount, tick } from "svelte";
     import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_MB, uploadError } from "@lib/uploads";
+    import { createApplicationTiming, type ApplicationTiming } from "@lib/application-timing";
     import { localizePath } from "@i18n/config";
     import type { Locale } from "@i18n/config";
     import { translate, translateMessage } from "@i18n/index";
@@ -129,6 +130,55 @@
 
     onDestroy(() => {
         for (const url of objectUrls) URL.revokeObjectURL(url);
+    });
+
+    const diagLabels: Record<string, string> = {
+        studentPicker: t("application.chooseStudent"),
+        studentlastName: t("common.lastName"),
+        studentfirstName: t("common.firstName"),
+        studentmiddleName: t("common.middleName"),
+        studentBirthDate: t("common.birthDate"),
+        studentTelephone: t("common.phone"),
+        parentlastName: t("common.lastName"),
+        parentfirstName: t("common.firstName"),
+        parentmiddleName: t("common.middleName"),
+        parentBirthDate: t("common.birthDate"),
+        parentTelephone: t("common.phone"),
+    };
+    for (const field of selectedForm.schema) {
+        diagLabels[`form-${field.slug}`] = field.title || field.slug;
+    }
+
+    const IGNORED_DIAG_NAMES = new Set([
+        "draftId",
+        "applicationId",
+        "formId",
+        "profileId",
+        "studentId",
+        "cf-turnstile-response",
+    ]);
+
+    function fieldKeyOf(target: EventTarget | null): string | null {
+        if (!(target instanceof Element)) return null;
+        const explicit = target.closest("[data-diag-field]")?.getAttribute("data-diag-field");
+        if (explicit) return explicit;
+        const input = target.closest("input, select, textarea");
+        if (!input) return null;
+        const name = input.getAttribute("name") ?? "";
+        if (!name || name.startsWith("upload-") || IGNORED_DIAG_NAMES.has(name)) return null;
+        return name;
+    }
+
+    let timing: ApplicationTiming | null = null;
+    onMount(() => {
+        if (edit || !formElement) return;
+        timing = createApplicationTiming({
+            storageKey: `application-diagnostics:v1:${user.id}:${selectedForm.id}:${selectedProfile.id}`,
+            root: formElement,
+            fieldKeyOf,
+            fieldLabelOf: (key) => diagLabels[key] ?? key,
+        });
+        return () => timing?.destroy();
     });
 
     const TURNSTILE_SITE_KEY = "0x4AAAAAAFzmO4M5QRLIw6bZ";
@@ -476,6 +526,7 @@
 
             const formData = new FormData(formElement);
             formData.set("cf-turnstile-response", turnstile);
+            if (timing) formData.set("diagnostics", JSON.stringify(timing.snapshot()));
             const result = edit ? await actions.updateApplicationAnswers(formData) : await actions.submitForm(formData);
 
             if (result.error) {
@@ -492,6 +543,7 @@
                 message = result.data.message || "";
                 fieldErrors = result.data.fieldErrors || {};
             } else {
+                timing?.complete();
                 window.location.assign(
                     localizePath(
                         locale,
@@ -561,7 +613,7 @@
             {#if !edit && userChildren.length > 0}
                 <label class="flex flex-col gap-1">
                     {t("application.chooseStudent")}
-                    <select onchange={selectChild}>
+                    <select onchange={selectChild} data-diag-field="studentPicker">
                         <option value="">{t("application.newStudent")}</option>
                         {#each userChildren as child (child.id)}
                             {@const childName = `${child.firstName} ${child.lastName} ${child.middleName ?? ""}`.trim()}
@@ -752,6 +804,7 @@
                                 class="w-full"
                                 bind:this={fileInputs[field.slug]}
                                 name={upload && (upload.key || upload.uploading) ? "" : name}
+                                data-diag-field={name}
                                 type="file"
                                 accept={ALLOWED_UPLOAD_TYPES.join(",")}
                                 required={field.required !== false && !upload?.key}

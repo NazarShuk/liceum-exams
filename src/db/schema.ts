@@ -1,6 +1,8 @@
 import { sqliteTable, integer, text, primaryKey } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
+import type { ApplicationFieldTiming } from "@lib/application-diagnostics";
+
 export const users = sqliteTable("users", {
     id: integer("id").primaryKey({ autoIncrement: true }),
     externalId: text("external_id"),
@@ -48,6 +50,22 @@ export const applications = sqliteTable("applications", {
     // Arbitrary text, so admins can use their own statuses on top of pending/accepted/rejected.
     status: text("status").notNull().default("pending"),
     notes: text("notes").notNull().default(""),
+});
+
+// How long it took an applicant to fill out and submit the form, one row per submitted application.
+export const applicationDiagnostics = sqliteTable("application_diagnostics", {
+    applicationId: integer("application_id")
+        .primaryKey()
+        .references(() => applications.id, { onDelete: "cascade" }),
+    totalMs: integer("total_ms").notNull(),
+    activeMs: integer("active_ms").notNull(),
+    sessions: integer("sessions").notNull().default(1),
+    startedAt: text("started_at").notNull(),
+    completedAt: text("completed_at").notNull(),
+    fields: text({ mode: "json" }).notNull().default("[]").$type<ApplicationFieldTiming[]>(),
+    createdAt: text("created_at")
+        .notNull()
+        .default(sql`(CURRENT_TIMESTAMP)`),
 });
 
 export const forms = sqliteTable("forms", {

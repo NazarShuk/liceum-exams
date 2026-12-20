@@ -2,10 +2,11 @@ import { ActionError, defineAction } from "astro:actions";
 import { z } from "astro/zod";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDrizzle } from "../db/drizzle";
-import { applications, forms, profiles, users, applicantInvites } from "@db/schema";
+import { applicationDiagnostics, applications, forms, profiles, users, applicantInvites } from "@db/schema";
 import { env } from "cloudflare:workers";
 import { logErrorEvent, logEvent } from "../lib/analytics";
 import { deleteFormIfUnused } from "../lib/forms";
+import { applicationFieldKeys, parseApplicationDiagnostics } from "../lib/application-diagnostics";
 import { answerFileKeys, fileKeyFor, isFileKey, uploadError } from "../lib/uploads";
 import { cleanInput, cleanList, cleanText } from "@lib/inputs";
 import { verifyTurnstile } from "../lib/turnstile";
@@ -171,6 +172,51 @@ async function discardReplacedFiles(oldAnswers: Record<string, unknown>, newAnsw
     const kept = new Set(answerFileKeys(newAnswers));
     const removed = answerFileKeys(oldAnswers).filter((key) => !kept.has(key));
     if (removed.length > 0) await env.FILE_BUCKET.delete(removed);
+}
+
+async function recordApplicationDiagnostics(
+    db: ReturnType<typeof getDrizzle>,
+    applicationId: number,
+    rawForm: FormData | null,
+    form: { schema: Schema },
+    user: { id: number; role: string },
+    path: string | undefined,
+) {
+    const raw = rawForm?.get("diagnostics");
+    if (typeof raw !== "string") return;
+
+    const diagnostics = parseApplicationDiagnostics(raw, applicationFieldKeys(form.schema));
+    if (!diagnostics) return;
+
+    try {
+        const values = {
+            totalMs: diagnostics.totalMs,
+            activeMs: diagnostics.activeMs,
+            sessions: diagnostics.sessions,
+            startedAt: diagnostics.startedAt,
+            completedAt: diagnostics.completedAt,
+            fields: diagnostics.fields,
+        };
+        await db
+            .insert(applicationDiagnostics)
+            .values({ applicationId, ...values })
+            .onConflictDoUpdate({ target: applicationDiagnostics.applicationId, set: values });
+
+        const topField = diagnostics.fields[0];
+        logEvent({
+            type: "application_timing",
+            user,
+            path,
+            target: "applications",
+            targetId: applicationId,
+            detail: `total:${diagnostics.totalMs}ms,active:${diagnostics.activeMs}ms,sessions:${diagnostics.sessions}${
+                topField ? `,longest:${topField.key}:${topField.ms}ms` : ""
+            }`,
+        });
+    } catch (error) {
+        // diagnostics must never block a submission
+        console.error("Failed to record application diagnostics", error);
+    }
 }
 
 export const submitForm = defineAction({
@@ -450,6 +496,14 @@ export const submitForm = defineAction({
                     target: "applications",
                     targetId: draft.id,
                 });
+                await recordApplicationDiagnostics(
+                    db,
+                    draft.id,
+                    rawForm,
+                    form,
+                    context.locals.user,
+                    context.url?.pathname,
+                );
                 return { success: true, id: draft.id };
             }
 
@@ -463,6 +517,14 @@ export const submitForm = defineAction({
                 targetId: result[0].id,
                 detail: `profileId:${input.profileId},campaignId:${campaignId}`,
             });
+            await recordApplicationDiagnostics(
+                db,
+                result[0].id,
+                rawForm,
+                form,
+                context.locals.user,
+                context.url?.pathname,
+            );
             return { success: true, id: result[0].id };
         } catch (e) {
             if (e instanceof ActionError) throw e;
