@@ -457,10 +457,10 @@
 
 <div class={`flex min-h-0 flex-col ${fillHeight ? "flex-1" : ""}`}>
     {#if !allProfiles}
-        <div class="flex shrink-0 flex-row gap-5">
-            <label>
+        <div class="mb-4 flex shrink-0 flex-row gap-4">
+            <label class="flex flex-col gap-1">
                 {t("table.campaign")}
-                <select onchange={handleCampaignChange} bind:value={selectedCampaignId} class="mb-5">
+                <select onchange={handleCampaignChange} bind:value={selectedCampaignId}>
                     {#each campaigns as campaign (campaign.id)}
                         <option value={campaign.id}>
                             {campaign.title}
@@ -470,9 +470,9 @@
             </label>
 
             {#if selectedCampaign && selectedCampaign.profiles.length > 0}
-                <label>
+                <label class="flex flex-col gap-1">
                     {t("table.profile")}
-                    <select onchange={handleProfileChange} bind:value={selectedProfileId} class="mb-5">
+                    <select onchange={handleProfileChange} bind:value={selectedProfileId}>
                         {#each selectedCampaign.profiles as profile (profile.id)}
                             <option value={profile.id}>
                                 {profile.title}
@@ -501,7 +501,7 @@
                         <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
                     </summary>
                     <div
-                        class="absolute right-0 z-10 mt-2 max-h-80 min-w-64 overflow-y-auto rounded border border-diia-bright-grey bg-white p-3 shadow-lg"
+                        class="absolute right-0 z-10 mt-2 max-h-80 min-w-64 overflow-y-auto rounded border border-diia-bright-grey bg-card p-3 shadow-lg"
                     >
                         {#each keyedColumns as column (column.key)}
                             <label class="flex min-h-10 cursor-pointer items-center gap-2 py-2">
@@ -687,9 +687,7 @@
                                     {#each columns as column (column.key)}
                                         <td class="px-4 py-5 border-2 border-diia-bright-grey">
                                             {#if column.type === "status"}
-                                                <span
-                                                    class={`inline-block rounded-full px-3 py-0.5 text-sm ${statusClass(application.status)}`}
-                                                >
+                                                <span class={`badge ${statusClass(application.status)}`}>
                                                     {statusLabel(application.status, locale, !!application.notes)}
                                                 </span>
                                             {:else if column.type === "file"}
@@ -722,14 +720,14 @@
 
 {#if statusApplication}
     <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-5"
+        class="modal-backdrop"
         role="presentation"
         onclick={(event) => {
             if (event.target === event.currentTarget) statusApplication = null;
         }}
     >
         <div
-            class="card flex w-full max-w-lg flex-col gap-3 bg-white"
+            class="modal-panel max-h-[calc(100svh-2.5rem)] max-w-lg gap-3 overflow-auto"
             role="dialog"
             aria-modal="true"
             aria-label={t("table.statusNotes")}
@@ -752,10 +750,10 @@
             {#if statusError}
                 <p class="text-diia-red" role="alert">{statusError}</p>
             {/if}
-            <div class="flex flex-row justify-end gap-3">
-                <button type="button" class="cursor-pointer" onclick={() => (statusApplication = null)}
-                    >{t("common.close")}</button
-                >>
+            <div class="flex flex-row flex-wrap justify-end gap-3">
+                <button type="button" class="btn-secondary" onclick={() => (statusApplication = null)}>
+                    {t("common.close")}
+                </button>
                 <button
                     type="button"
                     class="btn-default"
@@ -771,14 +769,14 @@
 
 {#if allowGroupCreate && groupPanelOpen}
     <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-5"
+        class="modal-backdrop"
         role="presentation"
         onclick={(event) => {
             if (event.target === event.currentTarget) groupPanelOpen = false;
         }}
     >
         <div
-            class="card flex w-full max-w-md flex-col gap-3 bg-white"
+            class="modal-panel max-h-[calc(100svh-2.5rem)] max-w-md gap-3 overflow-auto"
             role="dialog"
             aria-modal="true"
             aria-label={t("table.addToGroup")}
@@ -828,10 +826,10 @@
                     >
                 </p>
             {/if}
-            <div class="flex flex-row justify-end gap-3">
-                <button type="button" class="cursor-pointer" onclick={() => (groupPanelOpen = false)}
-                    >{t("common.close")}</button
-                >>
+            <div class="flex flex-row flex-wrap justify-end gap-3">
+                <button type="button" class="btn-secondary" onclick={() => (groupPanelOpen = false)}>
+                    {t("common.close")}
+                </button>
                 <button
                     type="button"
                     class="btn-default"

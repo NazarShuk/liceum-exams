@@ -230,15 +230,15 @@
     }
 </script>
 
-<div class="grid gap-6 lg:grid-cols-5 lg:items-start">
-    <div class="flex flex-col gap-5 lg:col-span-2">
+<div class="grid gap-4 lg:grid-cols-5 lg:items-start">
+    <div class="flex flex-col gap-4 lg:col-span-2">
         <input class="w-full" placeholder={t("profileEditor.namePlaceholder")} bind:value={profile.title} />
         <textarea
             class="w-full"
             placeholder={t("profileEditor.descriptionPlaceholder")}
             bind:value={profile.description}></textarea>
 
-        <label class="flex flex-col gap-2">
+        <label class="flex flex-col gap-1">
             {t("profileEditor.form")}
             <select class="w-full" bind:this={formSelect} onchange={handleFormSelect}>
                 <option value="">{t("profileEditor.noForm")}</option>
@@ -256,22 +256,12 @@
         {/if}
         <p class="text-diia-green {!saved ? 'invisible' : ''}" role="status">{t("common.saved")}</p>
 
-        <div class="flex flex-row gap-5">
-            <button
-                type="button"
-                class="btn-default {loading ? 'opacity-50' : ''}"
-                disabled={loading || !profile.title.trim()}
-                onclick={saveAll}
-            >
+        <div class="flex flex-row flex-wrap items-center gap-3">
+            <button type="button" class="btn-default" disabled={loading || !profile.title.trim()} onclick={saveAll}>
                 {loading ? t("common.saving") : t("common.save")}
             </button>
             {#if profile.id > 0}
-                <button
-                    type="button"
-                    class="btn-default bg-brand-red! {loading ? 'opacity-50' : ''}"
-                    disabled={loading}
-                    onclick={deleteProfile}
-                >
+                <button type="button" class="btn-danger" disabled={loading} onclick={deleteProfile}>
                     {t("profileEditor.deleteProfile")}
                 </button>
             {/if}
@@ -279,7 +269,7 @@
     </div>
 
     {#if editingFormId !== null}
-        <section class="card flex flex-col gap-5 bg-white lg:col-span-3">
+        <section class="card flex flex-col gap-4 lg:col-span-3">
             <h3>{editingForm ? t("profileEditor.profileForm") : t("profileEditor.newForm")}</h3>
             {#key editingFormId}
                 <FormEditor
@@ -293,7 +283,7 @@
             {/key}
         </section>
     {:else}
-        <section class="card flex flex-col items-start gap-5 bg-white lg:col-span-3">
+        <section class="card flex flex-col items-start gap-4 lg:col-span-3">
             <h3>{t("profileEditor.profileForm")}</h3>
             <p class="opacity-75">{t("profileEditor.noFormSelected")}</p>
             <div class="flex flex-wrap items-end gap-3">

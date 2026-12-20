@@ -188,7 +188,7 @@
     }
 </script>
 
-<input class="w-full mb-2.5" placeholder={t("formEditor.titlePlaceholder")} bind:value={form.title} />
+<input class="w-full" placeholder={t("formEditor.titlePlaceholder")} bind:value={form.title} />
 <textarea class="w-full" placeholder={t("formEditor.descriptionPlaceholder")} bind:value={form.description}></textarea>
 <p class="text-diia-green" class:invisible={!loading && !(result && !result.error)}>
     {#if loading}{t("common.saving")}{:else}{t("formEditor.saved")}{/if}
@@ -201,8 +201,8 @@
 {/if}
 <ul>
     {#each form.schema as field, i (i)}
-        <li class="card mb-5 relative">
-            <div class="w-full flex flex-row gap-5">
+        <li class="card mb-4 relative">
+            <div class="w-full flex flex-row gap-4">
                 <input class="w-full" placeholder={t("formEditor.fieldName")} bind:value={field.title} />
                 <select class="w-full" placeholder={t("formEditor.fieldType")} bind:value={field.type}>
                     <option value="text"> {t("formEditor.typeText")} </option>
@@ -223,12 +223,12 @@
                 ></textarea>
             {/if}
 
-            <div class="w-full flex flex-row gap-5 mt-10 items-end justify-between">
+            <div class="w-full flex flex-row gap-4 mt-6 items-end justify-between">
                 <label class="flex flex-col gap-1">
                     Regex
                     <input class="w-full" placeholder={t("formEditor.regexPlaceholder")} bind:value={field.regex} />
                 </label>
-                <div class="flex flex-row items-center gap-5">
+                <div class="flex flex-row items-center gap-4">
                     <label class="flex flex-row items-center gap-2 pb-2">
                         <input type="checkbox" bind:checked={field.required} />
                         {t("formEditor.required")}
@@ -246,28 +246,22 @@
 
             <button
                 type="button"
-                class="absolute top-2 right-2 cursor-pointer rounded-full bg-diia-red/25 text-diia-red w-8 h-8"
-                onclick={() => (form.schema = form.schema.filter((value, idx) => idx !== i))}>X</button
+                class="icon-button-danger absolute top-2 right-2"
+                aria-label={t("common.delete")}
+                onclick={() => (form.schema = form.schema.filter((value, idx) => idx !== i))}
             >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
         </li>
     {/each}
 </ul>
 
-<button disabled={loading} class="btn-default {loading ? 'opacity-50' : ''}" onclick={addNewField}
-    >{t("formEditor.addField")}</button
->
+<button disabled={loading} class="btn-default" onclick={addNewField}>{t("formEditor.addField")}</button>
 {#if form.id > 0}
     {#if profileId}
-        <button disabled={loading} class="btn-default {loading ? 'opacity-50' : ''}" onclick={duplicateForm}
-            >{t("formEditor.duplicate")}</button
-        >
+        <button disabled={loading} class="btn-default" onclick={duplicateForm}>{t("formEditor.duplicate")}</button>
     {/if}
-    <button
-        type="button"
-        disabled={loading}
-        class="btn-default bg-brand-red! {loading ? 'opacity-50' : ''}"
-        onclick={deleteForm}
-    >
+    <button type="button" disabled={loading} class="btn-danger" onclick={deleteForm}>
         {t("formEditor.delete")}
     </button>
 {/if}

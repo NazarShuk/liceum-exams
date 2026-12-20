@@ -22,13 +22,13 @@ const groups =
 ---
 
 <Layout title={t("admin.groups.title")}>
-    <h1>{t("admin.groups.title")}</h1>
-    {groups.length === 0 && <p class="mt-5">{t("admin.groups.empty")}</p>}
-    <ul class="mt-5 list-colors">
+    <h1 class="mb-4">{t("admin.groups.title")}</h1>
+    {groups.length === 0 && <p>{t("admin.groups.empty")}</p>}
+    <ul class="list-colors">
         {groups.map((group) => (
             <li>
                 <a href={localizePath(locale, `/admin/groups/${group.id}`)}>
-                    <div class="card mb-5">
+                    <div class="card mb-4 flex flex-col gap-1 transition-colors hover:border-liceum-blue">
                         <h4>{group.title}</h4>
                         <p>{translatePlural(locale, group.applications.length, "admin.groups.applicationCount")}</p>
                         <p class="text-sm text-black/60">

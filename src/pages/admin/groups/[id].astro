@@ -42,10 +42,10 @@ const teachers =
 ---
 
 <Layout title={group.title}>
-    <a href={localizePath(locale, "/admin/groups")}>
+    <a href={localizePath(locale, "/admin/groups")} class="back-link mb-2">
         {"<-"} {t("admin.groups.all")}
     </a>
-    <h1>{group.title}</h1>
+    <h1 class="mb-4">{group.title}</h1>
     {user.role === "admin" && <GroupEditor group={group} teachers={teachers} {locale} client:load />}
     {campaigns.length > 0 ? (
         <ApplicationsTable

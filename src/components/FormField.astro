@@ -28,8 +28,8 @@ const fileKey =
 const fileHref = fileKey ? `/file?key=${encodeURIComponent(fileKey)}` : null;
 ---
 
-<div class="card mb-5">
-    <h4 class="mb-5">{field.title}</h4>
+<div class="card mb-4">
+    <h4 class="mb-4">{field.title}</h4>
     {field.type === "file" && fileHref ? (
         <a class="btn-default" target="_blank" href={fileHref}>
             {t("common.downloadFile")}
@@ -65,5 +65,5 @@ const fileHref = fileKey ? `/file?key=${encodeURIComponent(fileKey)}` : null;
         />
     )}
 
-    {!field.required && <p class="opacity-75 mt-5">{t("application.optionalMark")}</p>}
+    {!field.required && <p class="mt-2 text-sm text-black/60">{t("application.optionalMark")}</p>}
 </div>

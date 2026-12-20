@@ -45,8 +45,8 @@ const newsPath = localizePath(locale, "/news");
 
 <Layout title={t("news.title")}>
     <section>
-        <h1>{t("news.title")}</h1>
-        <form method="get" class="mt-5 grid gap-3 sm:flex sm:flex-wrap sm:items-end" role="search">
+        <h1 class="mb-4">{t("news.title")}</h1>
+        <form method="get" class="grid gap-3 sm:flex sm:flex-wrap sm:items-end" role="search">
             <label class="min-w-0 sm:flex-1">
                 <span class="sr-only">{t("news.searchLabel")}</span>
                 <input type="search" name="q" value={query} placeholder={t("news.searchPlaceholder")} class="w-full" />
@@ -71,8 +71,8 @@ const newsPath = localizePath(locale, "/news");
                 </a>
             </div>
         </form>
-        {filteredNews.length === 0 && <p class="mt-5">{news.length === 0 ? t("news.empty") : t("news.noResults")}</p>}
-        <ul class="mt-5 grid list-colors grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredNews.length === 0 && <p class="mt-4">{news.length === 0 ? t("news.empty") : t("news.noResults")}</p>}
+        <ul class="mt-4 grid list-colors grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredNews.map((item) => {
                 const image = markdownFirstImage(item.content);
                 return (
@@ -83,7 +83,7 @@ const newsPath = localizePath(locale, "/news");
                                     href={localizePath(locale, `/news/${item.id}`)}
                                     tabindex="-1"
                                     aria-hidden="true"
-                                    class="-mx-6 -mt-7 mb-5 block aspect-video shrink-0 overflow-hidden"
+                                    class="-mx-5 -mt-5 mb-4 block aspect-video shrink-0 overflow-hidden"
                                 >
                                     <img
                                         src={image.src}
@@ -106,10 +106,7 @@ const newsPath = localizePath(locale, "/news");
                                             push_pin
                                         </span>
                                     )}
-                                    <a
-                                        href={`${newsPath}?tag=${encodeURIComponent(item.tag)}`}
-                                        class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-liceum-blue transition-colors hover:brightness-95"
-                                    >
+                                    <a href={`${newsPath}?tag=${encodeURIComponent(item.tag)}`} class="badge badge-tag">
                                         {item.tag}
                                     </a>
                                 </div>

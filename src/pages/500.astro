@@ -15,7 +15,10 @@ const locale = Astro.locals.locale;
 const t = useTranslations(locale);
 ---
 
-<Layout title={t("common.serverError")} className="flex h-screen justify-center items-center flex-col">
+<Layout
+    title={t("common.serverError")}
+    className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center"
+>
     <h1>{t("common.serverError")}</h1>
 
     <a class="btn-default" href={localizePath(locale, "/")}>

@@ -142,9 +142,9 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
 ---
 
 <Layout title={t("admin.analytics.title")}>
-    <h1>{t("admin.analytics.title")}</h1>
+    <h1 class="mb-4">{t("admin.analytics.title")}</h1>
 
-    <form method="get" action={basePath} class="mt-5 grid gap-3 sm:flex sm:flex-wrap sm:items-end" role="search">
+    <form method="get" action={basePath} class="grid gap-3 sm:flex sm:flex-wrap sm:items-end" role="search">
         <label class="flex min-w-40 flex-col gap-1">
             {t("admin.analytics.rangeLabel")}
             <select name="range" class="w-full" onchange="this.form.requestSubmit()">
@@ -189,12 +189,12 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
     </form>
 
     {!data ? (
-        <p class="mt-5 text-diia-red" role="alert">
+        <p class="mt-4 text-diia-red" role="alert">
             {t("admin.analytics.unavailable")}
         </p>
     ) : (
         <>
-            <ul class="mt-5 grid list-colors grid-cols-2 gap-5 lg:grid-cols-4">
+            <ul class="mt-4 grid list-colors grid-cols-2 gap-4 lg:grid-cols-4">
                 {stats.map((stat) => (
                     <li class="card flex flex-col gap-2">
                         <h4>{stat.label}</h4>
@@ -203,13 +203,13 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                 ))}
             </ul>
 
-            <div class="card mt-5">
+            <div class="card mt-4">
                 <h3>{t("admin.analytics.activity.title")}</h3>
                 {timeline.length === 0 ? (
-                    <p class="mt-5 opacity-75">{t("admin.analytics.activity.empty")}</p>
+                    <p class="mt-4 opacity-75">{t("admin.analytics.activity.empty")}</p>
                 ) : (
                     <>
-                        <div class="mt-5 flex gap-2">
+                        <div class="mt-4 flex gap-2">
                             <div class="flex h-36 shrink-0 flex-col justify-between text-right text-sm leading-none tabular-nums text-black/60">
                                 <span>{formatNumber(maxTimeline)}</span>
                                 <span>{formatNumber(Math.round(maxTimeline / 2))}</span>
@@ -256,7 +256,7 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                                 </div>
                             </div>
                         </div>
-                        <details class="mt-5">
+                        <details class="mt-4">
                             <summary class="cursor-pointer text-liceum-blue">
                                 {t("admin.analytics.activity.showTable")}
                             </summary>
@@ -291,15 +291,15 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                 )}
             </div>
 
-            <div class="card mt-5">
+            <div class="card mt-4">
                 <h3>{t("admin.analytics.diagnostics.title")}</h3>
                 {!diagnostics ? (
-                    <p class="mt-5 text-diia-red" role="alert">
+                    <p class="mt-4 text-diia-red" role="alert">
                         {t("admin.analytics.diagnostics.unavailable")}
                     </p>
                 ) : (
                     <>
-                        <div class="mt-5 grid grid-cols-2 gap-5 lg:grid-cols-4">
+                        <div class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
                             {diagnosticsStats.map((stat) => (
                                 <div class="flex flex-col gap-1">
                                     <p class="text-sm text-black/60">{stat.label}</p>
@@ -307,11 +307,11 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                                 </div>
                             ))}
                         </div>
-                        <h4 class="mt-5">{t("admin.analytics.diagnostics.fieldsTitle")}</h4>
+                        <h4 class="mt-4">{t("admin.analytics.diagnostics.fieldsTitle")}</h4>
                         {diagnosticFields.length === 0 ? (
-                            <p class="mt-5 opacity-75">{t("admin.analytics.diagnostics.empty")}</p>
+                            <p class="mt-4 opacity-75">{t("admin.analytics.diagnostics.empty")}</p>
                         ) : (
-                            <ul class="mt-5 flex flex-col gap-3">
+                            <ul class="mt-4 flex flex-col gap-3">
                                 {diagnosticFields.map((field) => (
                                     <li>
                                         <div class="flex items-center justify-between gap-3">
@@ -347,13 +347,13 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                 )}
             </div>
 
-            <div class="mt-5 grid gap-5 lg:grid-cols-2">
+            <div class="mt-4 grid gap-4 lg:grid-cols-2">
                 <div class="card">
                     <h3>{t("admin.analytics.bySource.title")}</h3>
                     {sources.length === 0 ? (
-                        <p class="mt-5 opacity-75">{t("admin.analytics.breakdown.empty")}</p>
+                        <p class="mt-4 opacity-75">{t("admin.analytics.breakdown.empty")}</p>
                     ) : (
-                        <ul class="mt-5 flex flex-col gap-3">
+                        <ul class="mt-4 flex flex-col gap-3">
                             {sources.map((item) => (
                                 <li>
                                     <div class="flex items-center justify-between gap-3">
@@ -376,9 +376,9 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                 <div class="card">
                     <h3>{t("admin.analytics.topTypes.title")}</h3>
                     {topTypes.length === 0 ? (
-                        <p class="mt-5 opacity-75">{t("admin.analytics.breakdown.empty")}</p>
+                        <p class="mt-4 opacity-75">{t("admin.analytics.breakdown.empty")}</p>
                     ) : (
-                        <ul class="mt-5 flex flex-col gap-3">
+                        <ul class="mt-4 flex flex-col gap-3">
                             {topTypes.map((item) => (
                                 <li>
                                     <div class="flex items-center justify-between gap-3">
@@ -400,8 +400,8 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                 </div>
             </div>
 
-            <div class="card mt-5">
-                <div class="flex flex-wrap items-baseline justify-between gap-5">
+            <div class="card mt-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-4">
                     <h3>{t("admin.analytics.events.title")}</h3>
                     {totalEvents > 0 && (
                         <p class="text-sm text-black/60">
@@ -415,9 +415,9 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                 </div>
 
                 {events.length === 0 ? (
-                    <p class="mt-5 opacity-75">{t("admin.analytics.events.empty")}</p>
+                    <p class="mt-4 opacity-75">{t("admin.analytics.events.empty")}</p>
                 ) : (
-                    <div class="mt-5 overflow-x-auto">
+                    <div class="mt-4 overflow-x-auto">
                         <table class="w-full min-w-[60rem] border-collapse text-left">
                             <thead class="bg-diia-bright-grey">
                                 <tr>
@@ -435,38 +435,38 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                                 {events.map((event) => (
                                     <tr class="align-top">
                                         <td
-                                            class="border-2 border-diia-bright-grey px-4 py-3 whitespace-nowrap tabular-nums"
+                                            class="border-2 border-diia-bright-grey px-4 py-2.5 whitespace-nowrap tabular-nums"
                                             title={event.isoTime}
                                         >
                                             {event.displayTime}
                                         </td>
-                                        <td class="border-2 border-diia-bright-grey px-4 py-3">
+                                        <td class="border-2 border-diia-bright-grey px-4 py-2.5">
                                             <code class="rounded bg-diia-bright-grey px-1.5 py-0.5 font-mono text-sm">
                                                 {event.type || "-"}
                                             </code>
                                         </td>
-                                        <td class="border-2 border-diia-bright-grey px-4 py-3 whitespace-nowrap">
+                                        <td class="border-2 border-diia-bright-grey px-4 py-2.5 whitespace-nowrap">
                                             {sourceLabel(event.source)}
                                         </td>
                                         <td
-                                            class="max-w-56 truncate border-2 border-diia-bright-grey px-4 py-3 font-mono text-sm"
+                                            class="max-w-56 truncate border-2 border-diia-bright-grey px-4 py-2.5 font-mono text-sm"
                                             title={event.path}
                                         >
                                             {event.path || "-"}
                                         </td>
-                                        <td class="max-w-80 break-words border-2 border-diia-bright-grey px-4 py-3">
+                                        <td class="max-w-80 break-words border-2 border-diia-bright-grey px-4 py-2.5">
                                             {event.message || "-"}
                                         </td>
-                                        <td class="border-2 border-diia-bright-grey px-4 py-3 whitespace-nowrap">
+                                        <td class="border-2 border-diia-bright-grey px-4 py-2.5 whitespace-nowrap">
                                             {event.field || "-"}
                                         </td>
                                         <td
-                                            class="max-w-40 truncate border-2 border-diia-bright-grey px-4 py-3 font-mono text-sm"
+                                            class="max-w-40 truncate border-2 border-diia-bright-grey px-4 py-2.5 font-mono text-sm"
                                             title={event.value}
                                         >
                                             {event.value || "-"}
                                         </td>
-                                        <td class="border-2 border-diia-bright-grey px-4 py-3 tabular-nums whitespace-nowrap">
+                                        <td class="border-2 border-diia-bright-grey px-4 py-2.5 tabular-nums whitespace-nowrap">
                                             {event.userId || "-"}
                                         </td>
                                     </tr>
@@ -477,16 +477,13 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                 )}
 
                 {totalPages > 1 && (
-                    <div class="mt-5 flex items-center justify-between gap-3">
+                    <div class="mt-4 flex items-center justify-between gap-3">
                         {page > 1 ? (
-                            <a
-                                class="flex h-9 items-center rounded-full border border-liceum-blue px-3.5 text-sm text-liceum-blue transition-colors hover:bg-liceum-blue/5"
-                                href={analyticsUrl({ page: page - 1 })}
-                            >
+                            <a class="btn-outline" href={analyticsUrl({ page: page - 1 })}>
                                 {t("admin.analytics.events.previous")}
                             </a>
                         ) : (
-                            <span class="flex h-9 items-center rounded-full border border-diia-bright-grey px-3.5 text-sm text-black/40">
+                            <span class="btn-outline" aria-disabled="true">
                                 {t("admin.analytics.events.previous")}
                             </span>
                         )}
@@ -494,14 +491,11 @@ const maxFieldAverage = Math.max(1, ...diagnosticFields.map((field) => field.avg
                             {page} / {totalPages}
                         </span>
                         {page < totalPages ? (
-                            <a
-                                class="flex h-9 items-center rounded-full border border-liceum-blue px-3.5 text-sm text-liceum-blue transition-colors hover:bg-liceum-blue/5"
-                                href={analyticsUrl({ page: page + 1 })}
-                            >
+                            <a class="btn-outline" href={analyticsUrl({ page: page + 1 })}>
                                 {t("admin.analytics.events.next")}
                             </a>
                         ) : (
-                            <span class="flex h-9 items-center rounded-full border border-diia-bright-grey px-3.5 text-sm text-black/40">
+                            <span class="btn-outline" aria-disabled="true">
                                 {t("admin.analytics.events.next")}
                             </span>
                         )}

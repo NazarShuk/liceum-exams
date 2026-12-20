@@ -31,7 +31,7 @@ if (!previewApplication.form) {
 }
 ---
 
-<section class="flex flex-col gap-5">
+<section class="flex flex-col gap-4">
     <div>
         <h2>{previewApplication.form?.title ?? t("common.application")}</h2>
         {previewApplication.form?.description && <p class="pt-2">{previewApplication.form?.description}</p>}
@@ -46,7 +46,7 @@ if (!previewApplication.form) {
             })}
         </p>
         <span
-            class={`rounded-full px-3 py-0.5 text-sm ${previewApplication.state === "draft" ? "bg-diia-grey/15 text-black/55" : statusClass(previewApplication.status)}`}
+            class={`badge ${previewApplication.state === "draft" ? "bg-diia-grey/15 text-black/55" : statusClass(previewApplication.status)}`}
         >
             {previewApplication.state === "draft"
                 ? t("status.draft")
@@ -70,9 +70,9 @@ if (!previewApplication.form) {
         </div>
     )}
 
-    <div class="card flex flex-col gap-5">
+    <div class="card flex flex-col gap-4">
         <h3>{t("application.studentInfo")}</h3>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <label class="flex flex-col gap-1">
                 {t("common.firstName")}
                 <input readonly value={previewApplication.student?.firstName ?? ""} />
@@ -104,9 +104,9 @@ if (!previewApplication.form) {
         </label>
     </div>
 
-    <div class="card flex flex-col gap-5">
+    <div class="card flex flex-col gap-4">
         <h3>{t("application.parentInfo")}</h3>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <label class="flex flex-col gap-1">
                 {t("common.firstName")}
                 <input readonly value={previewApplication.user?.firstName ?? ""} />

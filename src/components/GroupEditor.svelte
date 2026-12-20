@@ -91,7 +91,7 @@
     }
 </script>
 
-<div class="card mb-5 flex flex-col gap-3">
+<div class="card mb-4 flex flex-col gap-3">
     <h4>{t("admin.groupEditor.title")}</h4>
     <label class="flex flex-col gap-1">
         {t("admin.groupEditor.name")}
@@ -124,12 +124,7 @@
         >
             {saving ? t("common.saving") : t("common.save")}
         </button>
-        <button
-            type="button"
-            class="btn-default bg-brand-red! disabled:opacity-50"
-            disabled={deleting}
-            onclick={remove}
-        >
+        <button type="button" class="btn-danger" disabled={deleting} onclick={remove}>
             {deleting ? t("common.deleting") : t("admin.groupEditor.deleteGroup")}
         </button>
     </div>

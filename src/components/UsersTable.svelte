@@ -188,5 +188,5 @@
 </div>
 
 {#if filteredUsers.length === 0}
-    <p class="mt-5">{t("usersTable.notFound")}</p>
+    <p class="mt-4">{t("usersTable.notFound")}</p>
 {/if}

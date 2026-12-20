@@ -50,26 +50,20 @@
 {/if}
 
 {#if items.length === 0}
-    <p class="mt-5">{t("news.empty")}</p>
+    <p class="mt-4">{t("news.empty")}</p>
 {:else}
-    <ul class="mt-5 list-colors">
+    <ul class="mt-4 list-colors">
         {#each items as item (item.id)}
             <li>
-                <div class="card mb-5">
+                <div class="card mb-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-liceum-blue">
-                                {item.tag}
-                            </span>
+                            <span class="badge badge-tag">{item.tag}</span>
                             {#if item.pinned}
-                                <span class="rounded-full bg-diia-gorse px-3 py-1 text-sm text-liceum-orange">
-                                    {t("news.pinnedBadge")}
-                                </span>
+                                <span class="badge badge-pinned">{t("news.pinnedBadge")}</span>
                             {/if}
                             {#if item.hidden}
-                                <span class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-black/60">
-                                    {t("news.hiddenBadge")}
-                                </span>
+                                <span class="badge badge-muted">{t("news.hiddenBadge")}</span>
                             {/if}
                         </div>
                         <time datetime={parseDbDate(item.createdAt).toISOString()} class="text-sm text-black/60">
@@ -82,7 +76,7 @@
                     <div class="mt-4 flex flex-wrap gap-2">
                         <button
                             type="button"
-                            class="flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-liceum-blue px-3.5 text-sm text-liceum-blue transition-colors hover:bg-liceum-blue/5 disabled:cursor-not-allowed disabled:opacity-50"
+                            class="btn-outline"
                             disabled={savingIds.includes(item.id)}
                             onclick={() => updateFlags(item, { pinned: !item.pinned })}
                         >
@@ -91,11 +85,11 @@
                         </button>
                         <button
                             type="button"
-                            class={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${item.hidden ? "border-liceum-blue text-liceum-blue hover:bg-liceum-blue/5" : "border-liceum-red text-liceum-red hover:bg-liceum-red/10"}`}
+                            class={item.hidden ? "btn-outline" : "btn-outline-danger"}
                             disabled={savingIds.includes(item.id)}
                             onclick={() => updateFlags(item, { hidden: !item.hidden })}
                         >
-                            <span class="material-symbols-outlined text-[18px]"> visibility </span>
+                            <span class="material-symbols-outlined text-[18px]">visibility</span>
                             {item.hidden ? t("news.show") : t("news.hideAction")}
                         </button>
                     </div>

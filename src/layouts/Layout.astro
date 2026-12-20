@@ -127,11 +127,13 @@ const icons = [
             {showChrome && <Sidebar />}
 
             <div class="flex min-w-0 flex-1 flex-col">
-                <main class={`w-full flex-1 ${!noPadding ? "p-1" : ""} ${className}`}>
+                <main
+                    class={`w-full flex-1 ${!noPadding ? "px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6" : ""} ${className}`}
+                >
                     <slot />
                 </main>
                 {Astro.slots.has("footer") && (
-                    <footer class="border-t border-diia-bright-grey px-5 py-8 sm:px-8 lg:px-12">
+                    <footer class="border-t border-diia-bright-grey px-4 py-6 sm:px-6 lg:px-8">
                         <slot name="footer" />
                     </footer>
                 )}

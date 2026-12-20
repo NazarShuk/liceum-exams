@@ -196,21 +196,21 @@
     }
 </script>
 
-<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-4">
     <input placeholder={t("campaignEditor.namePlaceholder")} bind:value={campaign.title} />
-    <div class="flex flex-row w-full gap-5">
-        <label class="w-full">
+    <div class="flex w-full flex-row gap-4">
+        <label class="flex w-full flex-col gap-1">
             {t("campaignEditor.begins")}
             <input class="w-full" type="date" bind:value={campaign.beginsAt} />
         </label>
-        <label class="w-full">
+        <label class="flex w-full flex-col gap-1">
             {t("campaignEditor.ends")}
             <input class="w-full" type="date" bind:value={campaign.endsAt} />
         </label>
     </div>
 
     <h3>{t("campaignEditor.profiles")}</h3>
-    <ul class="flex flex-col gap-3">
+    <ul class="flex flex-col gap-4">
         {#each campaign.profiles as profile, idx (profile.id)}
             <li>
                 <ProfileDisplay
@@ -222,16 +222,12 @@
             </li>
         {/each}
     </ul>
-    <button
-        type="button"
-        class="border-dashed border-2 border-diia-grey py-7 px-6 flex flex-row justify-center items-center gap-1 rounded cursor-pointer"
-        onclick={openNewProfile}
-    >
-        <span class="material-symbols-outlined"> add_circle </span>
+    <button type="button" class="card-dashed" onclick={openNewProfile}>
+        <span class="material-symbols-outlined">add_circle</span>
         <h4>{t("campaignEditor.createProfile")}</h4>
     </button>
 
-    <label class="flex flex-row items-center gap-1">
+    <label class="flex flex-row items-center gap-2">
         <input type="checkbox" bind:checked={campaign.allowMultipleProfiles} />
         {t("campaignEditor.allowMultiple")}
     </label>
@@ -239,36 +235,22 @@
     <p class="text-diia-red {errorMessage ? '' : 'invisible'}" role="alert">{errorMessage}</p>
     <p class="text-diia-green {saved ? '' : 'invisible'}" role="status">{t("common.saved")}</p>
 
-    <div class="flex flex-row gap-5">
-        <button
-            type="button"
-            class="btn-default {loading ? 'opacity-50' : ''}"
-            disabled={loading || !campaign.title.trim()}
-            onclick={saveCampaign}
-        >
+    <div class="flex flex-row flex-wrap items-center gap-3">
+        <button type="button" class="btn-default" disabled={loading || !campaign.title.trim()} onclick={saveCampaign}>
             {loading ? t("common.saving") : t("common.save")}
         </button>
         {#if campaign.id > 0}
-            <button
-                type="button"
-                class="btn-default{loading ? 'opacity-50' : ''} bg-brand-red!"
-                disabled={loading}
-                onclick={deleteCampaign}
-            >
+            <button type="button" class="btn-danger" disabled={loading} onclick={deleteCampaign}>
                 {t("campaignEditor.delete")}
             </button>
         {/if}
     </div>
 
     {#if editingProfileId !== null}
-        <div
-            class="fixed inset-0 z-60 flex items-center justify-center bg-overlay/50 p-2 sm:p-4"
-            role="presentation"
-            onclick={closeProfileEditor}
-        >
+        <div class="modal-backdrop z-60" role="presentation" onclick={closeProfileEditor}>
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div
-                class="flex h-[calc(100svh-1rem)] w-full max-w-[95%] flex-col overflow-hidden rounded border-2 border-liceum-blue bg-white sm:h-[calc(100svh-2rem)]"
+                class="flex h-[calc(100svh-2.5rem)] w-full max-w-[95%] flex-col overflow-hidden rounded border-2 border-liceum-blue bg-card sm:max-w-[90%]"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="profile-editor-title"
@@ -276,17 +258,19 @@
                 tabindex={0}
             >
                 <header
-                    class="flex shrink-0 flex-row items-center justify-between gap-5 border-b border-diia-bright-grey px-4 py-3 sm:px-6"
+                    class="flex shrink-0 flex-row items-center justify-between gap-4 border-b border-diia-bright-grey px-4 py-3 sm:px-6"
                 >
                     <h3 id="profile-editor-title">
                         {editingProfile ? t("campaignEditor.editProfile") : t("campaignEditor.newProfile")}
                     </h3>
                     <button
                         type="button"
-                        class="cursor-pointer"
+                        class="icon-button"
                         aria-label={t("common.close")}
-                        onclick={closeProfileEditor}>X</button
+                        onclick={closeProfileEditor}
                     >
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
                 </header>
                 <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
                     {#key editingProfileId}

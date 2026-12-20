@@ -94,6 +94,7 @@ body {
     }
 }
 
+/* Kept outside @layer base: the unlayered `*` rule above sets font size/weight on every element. */
 h1 {
     @apply text-[32px]/[38px] sm:text-[40px]/[46px] lg:text-[56px]/[64px];
     @apply text-black;
@@ -110,41 +111,118 @@ h4 {
     @apply text-[18px]/[24px] sm:text-[20px]/[26px] lg:text-[24px]/[32px];
     @apply text-black;
 }
-.btn-default {
-    @apply px-6.25 py-3.75 text-on-brand rounded-[40px] bg-brand-blue w-fit transition;
-    @apply hover:cursor-pointer hover:brightness-110 active:scale-95;
-}
-input,
-textarea {
-    @apply px-1.25 py-1 border-b-2 outline-none border-b-liceum-blue rounded;
+
+@layer base {
+    :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])),
+    textarea {
+        @apply min-h-12.5 rounded border-b-2 border-b-liceum-blue bg-transparent px-1.25 py-1.5 text-black outline-none placeholder:text-diia-grey;
+    }
+
+    input[aria-invalid="true"],
+    textarea[aria-invalid="true"] {
+        @apply border-b-diia-scarlet text-diia-scarlet;
+    }
+
+    select {
+        @apply appearance-auto box-border w-full min-h-12.5 pt-0 pr-6 pb-1.75 pl-0 border-0 border-b-2 border-liceum-blue rounded bg-transparent text-black font-[inherit] text-[16px] font-light leading-6 tracking-[-0.32px] outline-none cursor-pointer;
+    }
+    :where(input, textarea, select):disabled {
+        @apply border-b-diia-grey text-diia-grey cursor-not-allowed;
+    }
+
+    select[aria-invalid="true"] {
+        @apply border-b-diia-scarlet text-diia-scarlet;
+    }
+
+    select option {
+        @apply py-1 px-3 bg-white text-black font-[inherit];
+    }
+
+    select option:checked {
+        @apply bg-diia-bright-grey;
+    }
 }
 
-input[aria-invalid="true"] {
-    @apply border-b-diia-scarlet text-diia-scarlet;
-}
+@layer components {
+    .btn-default,
+    .btn-danger,
+    .btn-secondary {
+        @apply inline-flex w-fit cursor-pointer items-center justify-center rounded-[40px] border-2 px-6.25 py-3.75 text-on-brand transition;
+        @apply active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-liceum-blue;
+    }
+    .btn-default {
+        @apply border-transparent bg-brand-blue hover:brightness-110;
+    }
+    .btn-danger {
+        @apply border-transparent bg-brand-red hover:brightness-110;
+    }
+    .btn-secondary {
+        @apply border-liceum-blue text-liceum-blue hover:bg-liceum-blue/5;
+    }
 
-select {
-    @apply appearance-auto box-border w-full min-h-12.5 pt-0 pr-6 pb-1.75 pl-0 border-0 border-b-2 border-liceum-blue rounded bg-transparent text-black font-[inherit] text-[16px] font-light leading-6 tracking-[-0.32px] outline-none cursor-pointer;
-}
-select:disabled {
-    @apply border-b-diia-grey text-diia-grey cursor-not-allowed;
-}
+    .btn-outline,
+    .btn-outline-danger {
+        @apply inline-flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2;
+        @apply disabled:cursor-not-allowed disabled:opacity-50;
+    }
+    .btn-outline {
+        @apply border-liceum-blue text-liceum-blue hover:bg-liceum-blue/5 focus-visible:outline-liceum-blue;
+    }
+    .btn-outline-danger {
+        @apply border-liceum-red text-liceum-red hover:bg-liceum-red/10 focus-visible:outline-liceum-red;
+    }
+    .btn-outline[aria-disabled="true"],
+    .btn-outline-danger[aria-disabled="true"] {
+        @apply pointer-events-none opacity-40;
+    }
 
-select[aria-invalid="true"] {
-    @apply border-b-diia-scarlet text-diia-scarlet;
-}
+    .icon-button,
+    .icon-button-danger {
+        @apply inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black;
+    }
+    .icon-button {
+        @apply text-black/70 hover:bg-diia-bright-grey hover:text-black;
+    }
+    .icon-button-danger {
+        @apply h-8 w-8 bg-diia-red/15 text-diia-red hover:bg-diia-red/25;
+    }
 
-select option {
-    @apply py-1 px-3 bg-white text-black font-[inherit];
-}
+    .badge {
+        @apply inline-flex w-fit items-center rounded-full px-3 py-1 text-sm;
+    }
+    .badge-tag {
+        @apply bg-diia-bright-grey text-liceum-blue transition-colors hover:brightness-95;
+    }
+    .badge-muted {
+        @apply bg-diia-bright-grey text-black/60;
+    }
+    .badge-pinned {
+        @apply bg-diia-gorse text-liceum-orange;
+    }
 
-select option:checked {
-    @apply bg-diia-bright-grey;
-}
+    .back-link {
+        @apply inline-flex w-fit items-center gap-1 self-start text-black/70 transition-colors hover:text-liceum-blue focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-liceum-blue;
+    }
 
-.card {
-    @apply border-2 py-7 px-6 rounded;
-    border-color: var(--card-accent, var(--color-liceum-blue));
+    .card {
+        @apply border-2 py-5 px-5 rounded bg-card;
+        border-color: var(--card-accent, var(--color-liceum-blue));
+    }
+
+    .card-dashed {
+        @apply flex w-full cursor-pointer flex-row items-center justify-center gap-1 rounded border-2 border-dashed border-diia-grey bg-card px-5 py-5 transition-colors hover:border-liceum-blue;
+    }
+
+    .modal-backdrop {
+        @apply fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-4;
+    }
+
+    .modal-panel {
+        @apply flex w-full flex-col gap-4 rounded border-2 border-liceum-blue bg-card px-5 py-5;
+    }
 }
 
 .list-colors > :nth-child(3n + 1) {

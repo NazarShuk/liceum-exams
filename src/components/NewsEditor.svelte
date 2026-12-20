@@ -113,7 +113,7 @@
     }
 </script>
 
-<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-4">
     <input class="w-full" placeholder={t("news.titlePlaceholder")} bind:value={item.title} />
     <input class="w-full" placeholder={t("news.tagPlaceholder")} bind:value={item.tag} />
 
@@ -132,29 +132,29 @@
 
     <p class="text-diia-green {saved && item.id !== -1 ? '' : 'invisible'}" role="status">{t("common.saved")}</p>
 
-    <div class="flex flex-row gap-5">
+    <div class="flex flex-row flex-wrap items-center gap-3">
         <button
             type="button"
-            class="btn-default {loading ? 'opacity-50' : ''}"
+            class="btn-default"
             disabled={loading || !item.title.trim() || !item.tag.trim() || !item.content.trim()}
             onclick={saveNews}
         >
             {loading ? t("common.saving") : t("common.save")}
         </button>
         {#if item.id > 0}
-            <button
-                type="button"
-                class="btn-default {loading ? 'opacity-50' : ''} bg-brand-red!"
-                disabled={loading}
-                onclick={deleteNews}
-            >
+            <button type="button" class="btn-danger" disabled={loading} onclick={deleteNews}>
                 {t("news.delete")}
             </button>
         {/if}
     </div>
 
     {#if item.id > 0}
-        <a href={localizePath(locale, `/news/${item.id}`)} target="_blank" rel="noopener">{t("news.viewOnSite")}</a>
+        <a
+            href={localizePath(locale, `/news/${item.id}`)}
+            target="_blank"
+            rel="noopener"
+            class="w-fit text-liceum-blue hover:underline">{t("news.viewOnSite")}</a
+        >
     {/if}
 
     <p class="text-diia-red" role="alert">

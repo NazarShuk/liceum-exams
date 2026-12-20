@@ -9,7 +9,7 @@ const body = t("about.body").replaceAll('href="/contacts"', `href="${localizePat
 ---
 
 <Layout title={t("nav.about")}>
-    <section>
+    <section class="max-w-3xl">
         <div set:html={body} />
     </section>
 </Layout>

@@ -30,7 +30,7 @@ const initialProfileId = loadedCampaign?.profiles.some(({ id }) => id === reques
 ---
 
 <Layout title={loadedCampaign ? loadedCampaign.title : t("admin.campaigns.new")}>
-    <h1 class="mb-5">{t("admin.campaigns.editor")}</h1>
+    <h1 class="mb-4">{t("admin.campaigns.editor")}</h1>
     <CampaignEditor
         loadedCampaign={loadedCampaign}
         availableForms={availableForms}

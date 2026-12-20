@@ -14,6 +14,6 @@ const users = await db.query.users.findMany({
 ---
 
 <Layout title={t("admin.users.title")}>
-    <h1>{t("admin.users.title")}</h1>
+    <h1 class="mb-4">{t("admin.users.title")}</h1>
     <UsersTable users={users} currentUserId={Astro.locals.user.id} {locale} client:load />
 </Layout>

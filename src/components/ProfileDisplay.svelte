@@ -55,9 +55,11 @@
                     event.stopPropagation();
                     onRemove();
                 }}
-                class="absolute top-2 right-2 cursor-pointer"
-                aria-label={`${translate(locale, "profileEditor.deleteProfile")} ${profile.title}`}>X</button
+                class="icon-button-danger absolute top-2 right-2"
+                aria-label={`${translate(locale, "profileEditor.deleteProfile")} ${profile.title}`}
             >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
         {/if}
         <div class="flex min-w-0 flex-1 flex-col">
             <h4>{profile.title}</h4>

@@ -44,7 +44,7 @@ const news = await db.query.news.findMany({
 
 <Layout noPadding={true}>
     <section
-        class="relative isolate flex min-h-[calc(100svh-0.5rem)] items-center overflow-hidden px-5 py-16 sm:px-8 lg:px-12"
+        class="relative isolate flex min-h-[calc(100svh-0.5rem)] items-center overflow-hidden px-4 py-16 sm:px-6 lg:px-8"
         aria-labelledby="hero-heading"
     >
         <HeroBackground />
@@ -79,9 +79,9 @@ const news = await db.query.news.findMany({
         </div>
     </section>
 
-    <section id="news" class="px-5 py-20 sm:px-8 lg:px-12" aria-labelledby="news-heading">
+    <section id="news" class="px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="news-heading">
         <div class="mx-auto max-w-6xl">
-            <div class="mb-10 flex flex-wrap items-end justify-between gap-5 border-b border-diia-bright-grey pb-8">
+            <div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-diia-bright-grey pb-6">
                 <h2 id="news-heading">{t("home.news")}</h2>
                 <a
                     href={localizePath(locale, "/news")}
@@ -91,17 +91,17 @@ const news = await db.query.news.findMany({
                 </a>
             </div>
 
-            <div class="grid gap-5 md:grid-cols-3">
+            <div class="grid list-colors gap-4 md:grid-cols-3">
                 {news.map((item) => {
                     const image = markdownFirstImage(item.content);
                     return (
-                        <article class="card flex h-full flex-col overflow-hidden bg-card">
+                        <article class="card flex h-full flex-col overflow-hidden">
                             {image && (
                                 <a
                                     href={localizePath(locale, `/news/${item.id}`)}
                                     tabindex="-1"
                                     aria-hidden="true"
-                                    class="-mx-6 -mt-7 mb-5 block aspect-video shrink-0 overflow-hidden"
+                                    class="-mx-5 -mt-5 mb-4 block aspect-video shrink-0 overflow-hidden"
                                 >
                                     <img
                                         src={image.src}
@@ -115,7 +115,7 @@ const news = await db.query.news.findMany({
                             <div class="flex items-center justify-between gap-3">
                                 <a
                                     href={`${localizePath(locale, "/news")}?tag=${encodeURIComponent(item.tag)}`}
-                                    class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-liceum-blue transition-colors hover:brightness-95"
+                                    class="badge badge-tag"
                                 >
                                     {item.tag}
                                 </a>
@@ -126,9 +126,9 @@ const news = await db.query.news.findMany({
                                     {formatDate(parseDbDate(item.createdAt), locale)}
                                 </time>
                             </div>
-                            <a class="mt-4 flex flex-1 flex-col gap-4" href={localizePath(locale, `/news/${item.id}`)}>
-                                <h3 class="news-card-title line-clamp-2 min-h-14">{item.title}</h3>
-                                <p class="line-clamp-3 min-h-18 text-black/65">{markdownExcerpt(item.content, 120)}</p>
+                            <a class="mt-2 flex flex-1 flex-col" href={localizePath(locale, `/news/${item.id}`)}>
+                                <h4 class="line-clamp-2 min-h-16">{item.title}</h4>
+                                <p class="line-clamp-3 min-h-18 text-black/65">{markdownExcerpt(item.content, 160)}</p>
                             </a>
                         </article>
                     );
@@ -137,12 +137,12 @@ const news = await db.query.news.findMany({
         </div>
     </section>
 
-    <section id="contacts" class="px-5 pb-24 pt-4 sm:px-8 lg:px-12" aria-labelledby="contacts-heading">
+    <section id="contacts" class="px-4 pb-20 pt-4 sm:px-6 lg:px-8" aria-labelledby="contacts-heading">
         <div class="mx-auto max-w-6xl">
-            <div class="card grid gap-10 bg-card lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+            <div class="card grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
                 <h2 id="contacts-heading">{t("home.contacts")}</h2>
 
-                <ul class="grid gap-6 sm:grid-cols-2">
+                <ul class="grid gap-4 sm:grid-cols-2">
                     {contacts.map((contact) => (
                         <li class="flex gap-4">
                             <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-diia-bright-grey text-liceum-blue">
@@ -201,11 +201,6 @@ const news = await db.query.news.findMany({
     .hero-title {
         font-size: 2.5rem;
         line-height: 2.75rem;
-    }
-
-    .news-card-title {
-        font-size: 1.375rem;
-        line-height: 1.75rem;
     }
 
     @media (min-width: 40rem) {

@@ -38,7 +38,7 @@ const studentName = application.student ? `${application.student.firstName} ${ap
 ---
 
 <Layout noPadding title={t("applicant.title")}>
-    <section class="relative isolate min-h-[calc(100svh-0.5rem)] overflow-hidden px-5 py-16 sm:px-8 lg:px-12">
+    <section class="relative isolate min-h-[calc(100svh-0.5rem)] overflow-hidden px-4 py-16 sm:px-6 lg:px-8">
         <HeroBackground />
 
         <div class="relative mx-auto flex w-full max-w-2xl flex-col gap-10">
@@ -56,11 +56,11 @@ const studentName = application.student ? `${application.student.firstName} ${ap
                 </div>
             </div>
 
-            <div class="card flex flex-row items-start gap-4 bg-card">
+            <div class="card flex flex-row items-start gap-4">
                 <div class="flex-1">
                     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                         <h4>{studentName || t("common.application")}</h4>
-                        <span class={`rounded-full px-3 py-0.5 text-sm ${statusClass(application.status)}`}>
+                        <span class={`badge ${statusClass(application.status)}`}>
                             {statusLabel(application.status, locale, !!application.notes)}
                         </span>
                     </div>

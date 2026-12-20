@@ -27,11 +27,11 @@ const locale = Astro.locals.locale;
 const t = useTranslations(locale);
 ---
 
-<section class="flex flex-col gap-5">
+<section class="flex flex-col gap-4">
     {selectedCampaign ? (
         <>
             <h1>{t("application.chooseProfile")}</h1>
-            <div class="flex flex-col gap-3 list-colors">
+            <div class="flex flex-col gap-4 list-colors">
                 {selectedCampaign.profiles.map((profile: ProfileWithForm) => (
                     <ProfileDisplay
                         profile={profile}
@@ -54,7 +54,7 @@ const t = useTranslations(locale);
     ) : (
         <>
             <h1>{t("application.chooseCampaign")}</h1>
-            <ul class="flex flex-col gap-3 list-colors">
+            <ul class="flex flex-col gap-4 list-colors">
                 {availableCampaigns.map((campaign: CampaignWithProfiles) => (
                     <li>
                         <a href={localizePath(locale, `/cabinet/application?campaignId=${campaign.id}`)}>

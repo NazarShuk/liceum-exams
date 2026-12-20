@@ -45,7 +45,7 @@ const applicantUrl = linkResult?.data?.id
 ---
 
 <Layout title={t("cabinet.title")}>
-    <h1 class="mb-5">{t("cabinet.title")}</h1>
+    <h1 class="mb-4">{t("cabinet.title")}</h1>
 
     {linkResult?.error && (
         <p class="mt-2 text-diia-red" role="alert">
@@ -53,17 +53,17 @@ const applicantUrl = linkResult?.data?.id
         </p>
     )}
 
-    <ul class="mt-5 list-colors">
+    <ul class="list-colors">
         {Astro.locals.user.role !== "applicant" && hasAvailableCampaigns && (
-            <a href={localizePath(locale, "/cabinet/application")}>
-                <li class="mb-5 border-dashed border-2 border-diia-grey py-7 px-6 flex flex-row justify-center items-center gap-1 rounded">
+            <li class="mb-4">
+                <a class="card-dashed" href={localizePath(locale, "/cabinet/application")}>
                     <span class="material-symbols-outlined">add_circle</span>
                     <h4>{t("cabinet.create")}</h4>
-                </li>
-            </a>
+                </a>
+            </li>
         )}
         {Astro.locals.user.role !== "applicant" && !hasAvailableCampaigns && (
-            <p class="mb-5 text-center opacity-75">{t("cabinet.noCampaigns")}</p>
+            <p class="mb-4 text-center opacity-75">{t("cabinet.noCampaigns")}</p>
         )}
         {results.length === 0 && (
             <p class="text-center opacity-75">
@@ -82,7 +82,7 @@ const applicantUrl = linkResult?.data?.id
                 : [draftStudent.firstName, draftStudent.lastName].filter(Boolean).join(" ");
             const statusText = isDraft ? t("cabinet.draft") : statusLabel(result.status, locale, !!result.notes);
             return (
-                <li class={`card mb-5 ${isDraft ? "opacity-75 border-dotted" : ""} flex flex-col gap-4`}>
+                <li class={`card mb-4 ${isDraft ? "opacity-75 border-dotted" : ""} flex flex-col gap-4`}>
                     <a
                         class="flex-1"
                         href={localizePath(
@@ -95,7 +95,7 @@ const applicantUrl = linkResult?.data?.id
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                             <h4>{studentName || t("cabinet.applicationFallback")}</h4>
                             <span
-                                class={`rounded-full px-3 py-0.5 text-sm ${isDraft ? "bg-diia-grey/15 text-black/55" : statusClass(result.status)} ${!isDraft && result.status === "attention" ? "status-attention" : ""}`}
+                                class={`badge ${isDraft ? "bg-diia-grey/15 text-black/55" : statusClass(result.status)} ${!isDraft && result.status === "attention" ? "status-attention" : ""}`}
                             >
                                 {statusText}
                             </span>
@@ -109,14 +109,11 @@ const applicantUrl = linkResult?.data?.id
                     </a>
 
                     {(isDraft || Astro.locals.user.role !== "applicant") && (
-                        <div class="flex flex-row gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             {!isDraft && (
                                 <form method="POST" action={actions.applicantLink}>
                                     <input hidden name="applicationId" value={result.id} />
-                                    <button
-                                        class="flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-liceum-blue px-3.5 text-sm text-liceum-blue transition-colors hover:bg-liceum-blue/5"
-                                        title={t("cabinet.shareTooltip")}
-                                    >
+                                    <button class="btn-outline" title={t("cabinet.shareTooltip")}>
                                         <span class="material-symbols-outlined text-[18px]">share</span>
                                         {t("cabinet.share")}
                                     </button>
@@ -130,10 +127,7 @@ const applicantUrl = linkResult?.data?.id
                                     onsubmit={`return confirm(${JSON.stringify(t("cabinet.deleteDraftConfirm"))})`}
                                 >
                                     <input hidden name="applicationId" value={result.id} />
-                                    <button
-                                        class="flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-liceum-red px-3.5 text-sm text-liceum-red transition-colors hover:bg-liceum-red/10"
-                                        title={t("cabinet.deleteDraftTooltip")}
-                                    >
+                                    <button class="btn-outline-danger" title={t("cabinet.deleteDraftTooltip")}>
                                         <span class="material-symbols-outlined text-[18px]">delete</span>
                                         {t("cabinet.deleteDraft")}
                                     </button>
@@ -147,24 +141,24 @@ const applicantUrl = linkResult?.data?.id
     </ul>
 
     {linkResult && linkResult.data?.id && (
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-overlay/50 p-5" role="presentation">
+        <div class="modal-backdrop" role="presentation">
             <div
-                class="card flex w-full max-w-2xl flex-col gap-5 bg-white max-h-screen overflow-auto text-center"
+                class="modal-panel max-h-[calc(100svh-2.5rem)] max-w-2xl overflow-auto text-center"
                 role="dialog"
                 aria-modal="true"
             >
                 <h4>{t("cabinet.shareTitle")}</h4>
                 <p class="text-center text-diia-blue wrap-break-word">{applicantUrl}</p>
-                <div class="flex flex-row gap-5 items-center justify-center flex-wrap">
+                <div class="flex flex-row flex-wrap items-center justify-center gap-3">
                     <button
-                        class="btn-default flex flex-row items-center gap-1"
+                        class="btn-default gap-1"
                         onclick={`navigator.clipboard.writeText(${JSON.stringify(applicantUrl)})`}
                     >
                         <span class="material-symbols-outlined">content_copy</span>
                         {t("cabinet.copy")}
                     </button>
                     <button
-                        class="btn-default flex flex-row items-center gap-1"
+                        class="btn-default gap-1"
                         onclick={`navigator.share({text:${JSON.stringify(applicantUrl)}})`}
                     >
                         <span class="material-symbols-outlined">share</span>
@@ -172,7 +166,7 @@ const applicantUrl = linkResult?.data?.id
                     </button>
                 </div>
                 <p>{t("cabinet.linkExplanation")}</p>
-                <button class="btn-default bg-brand-red! mx-auto" onclick="window.location.reload()">
+                <button class="btn-danger mx-auto" onclick="window.location.reload()">
                     {t("common.close")}
                 </button>
             </div>

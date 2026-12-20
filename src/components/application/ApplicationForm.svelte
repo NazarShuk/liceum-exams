@@ -566,7 +566,7 @@
     }
 </script>
 
-<section class="flex flex-col gap-5">
+<section class="flex flex-col gap-4">
     <a
         href={localizePath(
             locale,
@@ -574,7 +574,7 @@
                 ? `/cabinet/application?preview=${edit.id}`
                 : `/cabinet/application?campaignId=${selectedCampaign?.id}`,
         )}
-        class="self-start"
+        class="back-link"
     >
         {"<-"}
         {edit ? t("application.backToApplication") : t("application.backToProfiles")}
@@ -608,7 +608,7 @@
         {:else}
             <input type="hidden" name="draftId" value={draftId || ""} />
         {/if}
-        <div class="card flex flex-col gap-5 mb-5">
+        <div class="card flex flex-col gap-4 mb-4">
             <h3>{t("application.studentInfo")}</h3>
             {#if !edit && userChildren.length > 0}
                 <label class="flex flex-col gap-1">
@@ -623,7 +623,7 @@
                 </label>
             {/if}
             <input type="hidden" name="studentId" value={studentId} />
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <label class="flex flex-col gap-1">
                     {t("common.lastName")}
                     <input
@@ -698,9 +698,9 @@
             </label>
         </div>
 
-        <div class="card flex flex-col gap-5 mb-5">
+        <div class="card flex flex-col gap-4 mb-4">
             <h3>{t("application.parentInfo")}</h3>
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <label class="flex flex-col gap-1">
                     {t("common.lastName")}
                     <input
@@ -775,10 +775,10 @@
             {@const error = fieldErrors[name]}
             {@const upload = field.type === "file" ? uploads[field.slug] : undefined}
             <div
-                class="card mb-5"
+                class="card mb-4"
                 style={error || upload?.error ? "--card-accent: var(--color-diia-scarlet)" : undefined}
             >
-                <h4 class="mb-5">{field.title}</h4>
+                <h4 class="mb-4">{field.title}</h4>
                 {#if field.type === "select" || field.type === "multiselect"}
                     <fieldset class="flex flex-col gap-2 lg:w-3/4 w-full" aria-invalid={error ? "true" : undefined}>
                         {#each field.options ?? [] as option}
@@ -888,7 +888,7 @@
                     <p class="text-diia-red mt-2" role="alert">{error}</p>
                 {/if}
                 {#if field.required === false}
-                    <p class="opacity-75 mt-5">{t("application.optionalMark")}</p>
+                    <p class="mt-2 text-sm text-black/60">{t("application.optionalMark")}</p>
                 {/if}
             </div>
         {/each}

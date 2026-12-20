@@ -24,6 +24,6 @@ if (Astro.url.searchParams.has("news")) {
 ---
 
 <Layout title={loadedNews ? loadedNews.title : t("news.newTitle")}>
-    <h1 class="mb-5">{t("news.editorTitle")}</h1>
+    <h1 class="mb-4">{t("news.editorTitle")}</h1>
     <NewsEditor loadedNews={loadedNews} {locale} client:load />
 </Layout>

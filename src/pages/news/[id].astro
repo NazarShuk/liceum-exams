@@ -35,45 +35,35 @@ const newsPath = localizePath(locale, "/news");
 ---
 
 <Layout title={item.title}>
-    <div class="px-4 py-6 sm:px-8 sm:py-10 lg:px-12">
-        <article class="mx-auto max-w-3xl">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <a href={newsPath} class="transition-colors hover:text-liceum-blue">
-                    {"<-"} {t("news.backToAll")}
+    <article class="mx-auto max-w-3xl">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a href={newsPath} class="back-link">
+                {"<-"} {t("news.backToAll")}
+            </a>
+            {isAdmin && (
+                <a href={`${localizePath(locale, "/admin/news/editor")}?news=${item.id}`} class="btn-outline">
+                    <span class="material-symbols-outlined text-[18px]">edit</span>
+                    {t("news.edit")}
                 </a>
-                {isAdmin && (
-                    <a
-                        href={`${localizePath(locale, "/admin/news/editor")}?news=${item.id}`}
-                        class="flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full border border-liceum-blue px-3.5 text-sm text-liceum-blue transition-colors hover:bg-liceum-blue/5"
-                    >
-                        <span class="material-symbols-outlined text-[18px]">edit</span>
-                        {t("news.edit")}
-                    </a>
-                )}
+            )}
+        </div>
+        <header class="mt-3">
+            <h1 class="mb-4 text-balance">{item.title}</h1>
+            {item.hidden && (
+                <p class="mb-3 rounded bg-diia-gorse px-4 py-2 text-sm text-liceum-orange">{t("news.hiddenNotice")}</p>
+            )}
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <a href={`${newsPath}?tag=${encodeURIComponent(item.tag)}`} class="badge badge-tag">
+                    {item.tag}
+                </a>
+                <time datetime={parseDbDate(item.createdAt).toISOString()} class="text-black/60">
+                    {formatDate(parseDbDate(item.createdAt), locale)}
+                </time>
             </div>
-            <header class="mt-4">
-                <h1 class="text-balance text-[32px]/[38px] sm:text-[40px]/[46px] lg:text-[46px]/[54px]">{item.title}</h1>
-                {item.hidden && (
-                    <p class="mt-3 rounded bg-diia-gorse px-4 py-2 text-sm text-liceum-orange">
-                        {t("news.hiddenNotice")}
-                    </p>
-                )}
-                <div class="mt-4 flex flex-wrap items-center gap-3 text-sm">
-                    <a
-                        href={`${newsPath}?tag=${encodeURIComponent(item.tag)}`}
-                        class="rounded-full bg-diia-bright-grey px-3 py-1 text-sm text-liceum-blue transition-colors hover:brightness-95"
-                    >
-                        {item.tag}
-                    </a>
-                    <time datetime={parseDbDate(item.createdAt).toISOString()} class="text-black/60">
-                        {formatDate(parseDbDate(item.createdAt), locale)}
-                    </time>
-                </div>
-            </header>
+        </header>
 
-            <div class="news-article mt-6">
-                <div class="carta-viewer carta-theme__default markdown-body" set:html={html} />
-            </div>
-        </article>
-    </div>
+        <div class="news-article mt-6">
+            <div class="carta-viewer carta-theme__default markdown-body" set:html={html} />
+        </div>
+    </article>
 </Layout>

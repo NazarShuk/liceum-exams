@@ -15,9 +15,9 @@ if (result && !result.error) {
 ---
 
 <Layout title={t("account.title")}>
-    <h1>{t("account.title")}</h1>
-    <div class="card flex flex-col gap-5 my-5">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <h1 class="mb-4">{t("account.title")}</h1>
+    <div class="card flex flex-col gap-4 mb-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <label class="flex flex-col gap-1">
                 {t("common.firstName")}
                 <input readonly value={Astro.locals.user?.firstName ?? ""} />
@@ -50,6 +50,6 @@ if (result && !result.error) {
     </div>
 
     <form action={actions.logout} method="POST">
-        <button class="btn-default bg-brand-red!">{t("account.logout")}</button>
+        <button class="btn-danger">{t("account.logout")}</button>
     </form>
 </Layout>
