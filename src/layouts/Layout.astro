@@ -21,7 +21,7 @@ const locale = Astro.locals.locale;
 const t = useTranslations(locale);
 const LiceumLogoVstup = liceumLogoVstup[locale];
 const originPath = normalizePath(stripLocale(Astro.originPathname));
-const showChrome = originPath !== "/";
+const showChrome = originPath !== "/" && !originPath.startsWith("/applicant");
 const baseUrl = Astro.site ?? Astro.url;
 const canonicalUrl = new URL(localizePath(locale, originPath), baseUrl);
 const icons = [
