@@ -3,13 +3,16 @@
     "compatibility_date": "2026-09-21",
     "compatibility_flags": ["global_fetch_strictly_public"],
     "name": "liceum-exams",
-    "main": "@astrojs/cloudflare/entrypoints/server",
+    "main": "./src/worker.ts",
     "assets": {
         "directory": "./dist",
         "binding": "ASSETS",
     },
     "observability": {
         "enabled": true,
+    },
+    "triggers": {
+        "crons": ["*/2 * * * *"],
     },
     "d1_databases": [
         {

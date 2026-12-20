@@ -21,6 +21,7 @@ import {
     removeApplicationsFromGroup,
     submitGroupEdit,
 } from "./group";
+import { attachSheet, createSheet, disconnectSheet, getSheetState, resolveSheetConflict, syncSheetNow } from "./sheet";
 
 export const server = {
     submitForm: submitForm,
@@ -45,5 +46,11 @@ export const server = {
     deleteCampaign: deleteCampaign,
     deleteProfile: deleteProfile,
     deleteNews: deleteNews,
+    getSheetState: getSheetState,
+    createSheet: createSheet,
+    attachSheet: attachSheet,
+    disconnectSheet: disconnectSheet,
+    syncSheetNow: syncSheetNow,
+    resolveSheetConflict: resolveSheetConflict,
     logout: logout,
 };

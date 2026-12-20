@@ -5,6 +5,7 @@ import { getDrizzle } from "@db/drizzle";
 import { campaigns, campaignsToProfiles, applications, profiles } from "@db/schema";
 import { deleteFormIfUnused } from "@lib/forms";
 import { logEvent } from "@lib/analytics";
+import { requestSheetSync } from "@lib/sheets/trigger";
 
 const dateInput = z.string().refine((value) => {
     if (value === "") return true;
@@ -115,6 +116,7 @@ export const submitCampaignEdit = defineAction({
                 target: "campaigns",
                 targetId: campaignId,
             });
+            requestSheetSync([campaignId], context.locals.cfContext);
             return { success: true, campaignId };
         } catch (error) {
             if (error instanceof ActionError) throw error;

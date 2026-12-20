@@ -14,6 +14,7 @@ declare global {
         interface Env {
             TURNSTILE_SECRET: string;
             TURNSTILE_HOSTNAMES: string;
+            SHEETS_TOKEN_KEY: string;
         }
     }
 

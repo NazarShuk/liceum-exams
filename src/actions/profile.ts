@@ -5,6 +5,7 @@ import { getDrizzle } from "@db/drizzle";
 import { applications, campaignsToProfiles, profiles } from "@db/schema";
 import { deleteFormIfUnused } from "@lib/forms";
 import { logEvent } from "@lib/analytics";
+import { requestSheetSync } from "@lib/sheets/trigger";
 
 export const submitProfileEdit = defineAction({
     accept: "json",
@@ -84,6 +85,17 @@ export const submitProfileEdit = defineAction({
                 target: "profiles",
                 targetId: profileId,
             });
+            const campaignIds = input.profileId
+                ? (
+                      await db
+                          .select({ campaignId: campaignsToProfiles.campaignId })
+                          .from(campaignsToProfiles)
+                          .where(eq(campaignsToProfiles.profileId, profileId))
+                  ).map(({ campaignId }) => campaignId)
+                : input.campaignId
+                  ? [input.campaignId]
+                  : [];
+            requestSheetSync(campaignIds, context.locals.cfContext);
             return { success: true, profileId, formId };
         } catch (error) {
             if (error instanceof ActionError) throw error;
@@ -121,6 +133,13 @@ export const deleteProfile = defineAction({
                 throw new ActionError({ code: "BAD_REQUEST", message: "errors.profileHasApplications" });
             }
 
+            const campaignIds = (
+                await db
+                    .select({ campaignId: campaignsToProfiles.campaignId })
+                    .from(campaignsToProfiles)
+                    .where(eq(campaignsToProfiles.profileId, input.profileId))
+            ).map(({ campaignId }) => campaignId);
+
             await db.delete(profiles).where(eq(profiles.id, input.profileId));
             if (existingProfile.formId) {
                 await deleteFormIfUnused(db, existingProfile.formId);
@@ -132,6 +151,7 @@ export const deleteProfile = defineAction({
                 target: "profiles",
                 targetId: input.profileId,
             });
+            requestSheetSync(campaignIds, context.locals.cfContext);
             return { success: true };
         } catch (error) {
             if (error instanceof ActionError) throw error;
