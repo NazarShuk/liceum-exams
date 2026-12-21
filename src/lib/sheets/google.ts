@@ -185,6 +185,39 @@ export async function getSpreadsheet(spreadsheetId: string, accessToken: string)
     );
 }
 
+/**
+ * Row, column, and sheet metadata are not included in `spreadsheets.get`;
+ * they can only be listed through the search endpoint.
+ */
+export async function searchDeveloperMetadata(
+    spreadsheetId: string,
+    accessToken: string,
+    keys: string[],
+): Promise<DeveloperMetadata[]> {
+    const response = await api<{ matchedDeveloperMetadata?: { developerMetadata?: DeveloperMetadata }[] }>(
+        `${SHEETS_API}/spreadsheets/${encodeURIComponent(spreadsheetId)}/developerMetadata:search`,
+        accessToken,
+        {
+            method: "POST",
+            body: JSON.stringify({
+                dataFilters: keys.map((metadataKey) => ({ developerMetadataLookup: { metadataKey } })),
+            }),
+        },
+    );
+    const seen = new Set<number>();
+    const result: DeveloperMetadata[] = [];
+    for (const match of response.matchedDeveloperMetadata ?? []) {
+        const metadata = match.developerMetadata;
+        if (!metadata) continue;
+        if (metadata.metadataId != null) {
+            if (seen.has(metadata.metadataId)) continue;
+            seen.add(metadata.metadataId);
+        }
+        result.push(metadata);
+    }
+    return result;
+}
+
 export async function createSpreadsheet(
     accessToken: string,
     title: string,
