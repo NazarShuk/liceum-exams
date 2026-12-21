@@ -22,6 +22,7 @@ import {
     submitGroupEdit,
 } from "./group";
 import { attachSheet, createSheet, disconnectSheet, getSheetState, resolveSheetConflict, syncSheetNow } from "./sheet";
+import { deleteRoadmapStep, moveRoadmapStep, submitRoadmapStepEdit, toggleRoadmapProgress } from "./roadmap";
 
 export const server = {
     submitForm: submitForm,
@@ -52,5 +53,9 @@ export const server = {
     disconnectSheet: disconnectSheet,
     syncSheetNow: syncSheetNow,
     resolveSheetConflict: resolveSheetConflict,
+    submitRoadmapStepEdit: submitRoadmapStepEdit,
+    deleteRoadmapStep: deleteRoadmapStep,
+    moveRoadmapStep: moveRoadmapStep,
+    toggleRoadmapProgress: toggleRoadmapProgress,
     logout: logout,
 };

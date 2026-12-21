@@ -1,0 +1,64 @@
+---
+import Layout from "@layouts/Layout.astro";
+import RoadmapList from "@components/RoadmapList.svelte";
+import { getDrizzle } from "@db/drizzle";
+import { roadmapProgress } from "@db/schema";
+import { eq } from "drizzle-orm";
+import { carta } from "@lib/markdown";
+import type { RoadmapStepView } from "@lib/roadmap";
+import { useTranslations } from "@i18n/index";
+
+interface Props {
+    editorStepId?: number | "new" | null;
+}
+
+const { editorStepId = null } = Astro.props;
+const locale = Astro.locals.locale;
+const t = useTranslations(locale);
+const user = Astro.locals.user;
+const isAdmin = user?.role === "admin";
+
+const db = getDrizzle();
+const steps = await db.query.roadmapSteps.findMany({
+    where: isAdmin ? undefined : { hidden: false },
+    orderBy: { position: "asc", id: "asc" },
+});
+
+const completedIds = user
+    ? (
+          await db
+              .select({ stepId: roadmapProgress.stepId })
+              .from(roadmapProgress)
+              .where(eq(roadmapProgress.userId, user.id))
+      ).map((row) => row.stepId)
+    : [];
+
+const stepViews: RoadmapStepView[] = steps.map((step) => ({
+    id: step.id,
+    title: step.title,
+    description: step.description,
+    details: step.details,
+    dateLabel: step.dateLabel,
+    hidden: step.hidden,
+    detailsHtml: step.details.trim() ? carta.renderSSR(step.details) : "",
+}));
+---
+
+<Layout title={t("roadmap.title")}>
+    <div class="mx-auto flex w-full max-w-7xl flex-col">
+        <div class="mb-8">
+            <h1 class="mb-2 text-balance">{t("roadmap.title")}</h1>
+            <p class="max-w-2xl text-black/65">{t("roadmap.subtitle")}</p>
+        </div>
+
+        <RoadmapList
+            steps={stepViews}
+            {completedIds}
+            isAuthenticated={!!user}
+            {isAdmin}
+            initialEditorStepId={isAdmin ? editorStepId : null}
+            {locale}
+            client:load
+        />
+    </div>
+</Layout>

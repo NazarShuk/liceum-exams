@@ -32,6 +32,12 @@ const authLinks: { nameKey: MessageKey; href?: string; visible: boolean; icon?: 
         icon: "call",
     },
     {
+        nameKey: "nav.roadmap",
+        href: "/roadmap",
+        visible: true,
+        icon: "route",
+    },
+    {
         nameKey: "nav.administration",
         visible: user?.role === "admin",
     },
@@ -91,6 +97,12 @@ const guestLinks: { nameKey: MessageKey; href?: string; visible: boolean; icon?:
         href: "/news",
         visible: true,
         icon: "campaign",
+    },
+    {
+        nameKey: "nav.roadmap",
+        href: "/roadmap",
+        visible: true,
+        icon: "route",
     },
 ];
 

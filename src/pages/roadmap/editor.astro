@@ -1,0 +1,36 @@
+---
+import RoadmapPage from "@components/RoadmapPage.astro";
+import { getDrizzle } from "@db/drizzle";
+import { logErrorEvent } from "@lib/analytics";
+import { localizePath } from "@i18n/config";
+
+const locale = Astro.locals.locale;
+const user = Astro.locals.user;
+
+if (!user || user.role !== "admin") {
+    logErrorEvent({
+        source: "server",
+        type: user ? "authz_roadmap_editor_forbidden" : "authz_roadmap_editor_unauthorized",
+        path: "/roadmap/editor",
+        userId: user?.id,
+    });
+    return Astro.redirect(localizePath(locale, "/roadmap"), 302);
+}
+
+const db = getDrizzle();
+const stepParam = Astro.url.searchParams.get("step");
+let editorStepId: number | "new" = "new";
+
+if (stepParam) {
+    if (!/^\d+$/.test(stepParam)) return new Response(null, { status: 404 });
+    const stepId = Number(stepParam);
+    const step = await db.query.roadmapSteps.findFirst({
+        where: { id: stepId },
+        columns: { id: true },
+    });
+    if (!step) return new Response(null, { status: 404 });
+    editorStepId = step.id;
+}
+---
+
+<RoadmapPage editorStepId={editorStepId} />

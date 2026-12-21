@@ -2,6 +2,7 @@
 import GoogleSignIn from "@components/GoogleSignIn.astro";
 import Layout from "@layouts/Layout.astro";
 import HeroBackground from "@components/HeroBackground.astro";
+import RoadmapPreviewCard from "@components/RoadmapPreviewCard.astro";
 import ThemeToggle from "@components/ThemeToggle.astro";
 import LanguageSwitcher from "@components/LanguageSwitcher.astro";
 import { liceumLogo, liceumLogoVstup } from "@i18n/logos";
@@ -76,6 +77,8 @@ const news = await db.query.news.findMany({
                     </a>
                 </div>
             </div>
+
+            <RoadmapPreviewCard />
         </div>
     </section>
 

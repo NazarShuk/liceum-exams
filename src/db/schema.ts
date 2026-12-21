@@ -183,6 +183,39 @@ export const news = sqliteTable("news", {
         .default(sql`(CURRENT_TIMESTAMP)`),
 });
 
+export const roadmapSteps = sqliteTable("roadmap_steps", {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    details: text("details").notNull().default(""),
+    dateLabel: text("date_label").notNull().default(""),
+    hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+    position: integer("position").notNull().default(0),
+    createdAt: text("created_at")
+        .notNull()
+        .default(sql`(CURRENT_TIMESTAMP)`),
+    updatedAt: text("updated_at")
+        .notNull()
+        .default(sql`(CURRENT_TIMESTAMP)`)
+        .$onUpdate(() => sql`(CURRENT_TIMESTAMP)`),
+});
+
+export const roadmapProgress = sqliteTable(
+    "roadmap_progress",
+    {
+        userId: integer("user_id")
+            .notNull()
+            .references(() => users.id, { onDelete: "cascade" }),
+        stepId: integer("step_id")
+            .notNull()
+            .references(() => roadmapSteps.id, { onDelete: "cascade" }),
+        completedAt: text("completed_at")
+            .notNull()
+            .default(sql`(CURRENT_TIMESTAMP)`),
+    },
+    (t) => [primaryKey({ columns: [t.userId, t.stepId] })],
+);
+
 export const googleSheetsConnections = sqliteTable("google_sheets_connections", {
     userId: integer("user_id")
         .primaryKey()

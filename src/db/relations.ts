@@ -66,4 +66,20 @@ export const relations = defineRelations(schema, (r) => ({
             to: r.applications.id,
         }),
     },
+    roadmapProgress: {
+        user: r.one.users({
+            from: r.roadmapProgress.userId,
+            to: r.users.id,
+        }),
+        step: r.one.roadmapSteps({
+            from: r.roadmapProgress.stepId,
+            to: r.roadmapSteps.id,
+        }),
+    },
+    roadmapSteps: {
+        progress: r.many.roadmapProgress({
+            from: r.roadmapSteps.id,
+            to: r.roadmapProgress.stepId,
+        }),
+    },
 }));
