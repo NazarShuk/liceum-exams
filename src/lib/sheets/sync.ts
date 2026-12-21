@@ -19,14 +19,17 @@ import {
     batchUpdate,
     batchUpdateValues,
     type CellValue,
+    type DeveloperMetadata,
     getAccessToken,
     getSpreadsheet,
+    searchDeveloperMetadata,
     SheetsApiError,
     SheetsAuthError,
     SheetsConfigError,
 } from "./google";
 import {
     appendColumnsRequest,
+    COLUMN_METADATA_KEY,
     columnMetadataForSheet,
     createColumnMetadataRequest,
     deleteDeveloperMetadataRequest,
@@ -44,6 +47,7 @@ import {
     isFieldColumnKey,
     NON_FIELD_COLUMN_ORDER,
     NOTES_KEY,
+    parseColumnMetadata,
     parseTabMetadata,
     PROFILE_KEY,
     statusValidationRequest,
@@ -141,11 +145,66 @@ function replySheetId(response: { replies?: Record<string, unknown>[] }): number
     return sheetId;
 }
 
+/**
+ * Older builds could not read column metadata back and re-created it on every
+ * sync. Keep one entry per tab/column and delete the rest before doing any work.
+ */
+function dedupeDeveloperMetadata(metadata: DeveloperMetadata[]): {
+    kept: DeveloperMetadata[];
+    deleteIds: number[];
+} {
+    const groups = new Map<string, { entry: DeveloperMetadata; index: number }[]>();
+    const add = (group: string, entry: DeveloperMetadata, index: number) => {
+        const list = groups.get(group);
+        if (list) list.push({ entry, index });
+        else groups.set(group, [{ entry, index }]);
+    };
+
+    for (const entry of metadata) {
+        if (entry.metadataKey === COLUMN_METADATA_KEY) {
+            const range = entry.location?.dimensionRange;
+            if (
+                !range ||
+                range.dimension !== "COLUMNS" ||
+                range.sheetId == null ||
+                typeof range.startIndex !== "number" ||
+                range.endIndex !== range.startIndex + 1
+            ) {
+                continue;
+            }
+            const parsed = parseColumnMetadata(entry.metadataValue);
+            if (!parsed) continue;
+            add(`c|${range.sheetId}|${parsed.campaignId}|${parsed.formId}|${parsed.key}`, entry, range.startIndex);
+        } else if (entry.metadataKey === TAB_METADATA_KEY) {
+            const sheetId = entry.location?.sheetId ?? entry.location?.dimensionRange?.sheetId;
+            const parsed = parseTabMetadata(entry.metadataValue);
+            if (sheetId == null || !parsed) continue;
+            add(`t|${sheetId}|${parsed.campaignId}|${parsed.formId}`, entry, 0);
+        }
+    }
+
+    const deleteIds = new Set<number>();
+    for (const entries of groups.values()) {
+        if (entries.length < 2) continue;
+        entries.sort((a, b) => a.index - b.index || (a.entry.metadataId ?? 0) - (b.entry.metadataId ?? 0));
+        for (const { entry } of entries.slice(1)) {
+            if (entry.metadataId != null) deleteIds.add(entry.metadataId);
+        }
+    }
+
+    if (deleteIds.size === 0) return { kept: metadata, deleteIds: [] };
+    return {
+        kept: metadata.filter((entry) => entry.metadataId == null || !deleteIds.has(entry.metadataId)),
+        deleteIds: [...deleteIds],
+    };
+}
+
 async function ensureLayout(
     db: Db,
     accessToken: string,
     spreadsheetId: string,
     spreadsheet: Awaited<ReturnType<typeof getSpreadsheet>>,
+    metadata: DeveloperMetadata[],
     campaignId: number,
     formGroups: { form: FormRow; profileCount: number }[],
     existingTabs: SheetTabRow[],
@@ -153,7 +212,6 @@ async function ensureLayout(
     const sheetMap = new Map(
         (spreadsheet.sheets ?? []).map((sheet) => [sheet.properties.sheetId, sheet.properties] as const),
     );
-    const metadata = spreadsheet.developerMetadata ?? [];
 
     const tabMetadata = new Map<string, number>();
     for (const entry of metadata) {
@@ -450,6 +508,19 @@ async function performSync(
     const spreadsheet = await getSpreadsheet(link.spreadsheetId, accessToken);
     const timeZone = spreadsheet.properties?.timeZone || "Europe/Kyiv";
 
+    const metadata = await searchDeveloperMetadata(link.spreadsheetId, accessToken, [
+        COLUMN_METADATA_KEY,
+        TAB_METADATA_KEY,
+    ]);
+    const { kept: activeMetadata, deleteIds } = dedupeDeveloperMetadata(metadata);
+    for (let i = 0; i < deleteIds.length; i += 200) {
+        await batchUpdate(
+            link.spreadsheetId,
+            accessToken,
+            deleteIds.slice(i, i + 200).map(deleteDeveloperMetadataRequest),
+        );
+    }
+
     const campaign = await db.query.campaigns.findFirst({
         where: { id: campaignId },
         with: { profiles: { with: { form: true } } },
@@ -471,6 +542,7 @@ async function performSync(
         accessToken,
         link.spreadsheetId,
         spreadsheet,
+        activeMetadata,
         campaignId,
         [...formGroups.values()],
         existingTabs,
