@@ -85,15 +85,19 @@ Campaigns can be linked to one Google spreadsheet. One tab per form is managed b
 - `src/lib/sheets/sync.ts`: layout management, three-way merge, lease and pending loop.
 - `src/lib/sheets/google.ts`: token refresh and Sheets REST calls.
 - `src/lib/sheets/layout.ts`: column keys, ordering, metadata, and batch requests.
+- `src/lib/sheets/tables.ts`: Google Sheets Table helpers (range, column properties, add/update requests).
 - `src/lib/sheets/merge.ts`: pure conflict and validation helpers for editable fields.
 - `src/lib/sheets/trigger.ts`: marks a campaign pending and runs a background sync after website actions.
-- `src/actions/sheet.ts` and `src/components/SheetSyncPanel.svelte`: admin connect, attach, sync, disconnect, and conflict resolution UI.
-- `src/pages/api/google/sheets.ts`: admin OAuth flow with the `spreadsheets` scope.
+- `src/actions/sheet.ts`: admin connect, attach, sync, disconnect, and conflict resolution actions.
+- `src/components/SheetLinkButton.svelte` and `SheetModal.svelte`: the Google Sheets control on the admin applications table. Unlinked campaigns show "Link a sheet" (setup modal); linked campaigns show "Open in Google Sheets" and a three-dot options button that opens the manage modal.
+- `src/pages/api/google/sheets.ts`: admin OAuth flow with the `spreadsheets` scope. It always returns to the applications page with the campaign selected and the modal reopened.
 
 Important invariants:
 
 - Only `Status` and `Notes` are editable in the sheet. Every other managed column is read-only and rewritten from the website. User formatting, comments, extra columns, and extra tabs must never be overwritten.
 - The sync owns only managed cells. Columns are located through developer metadata, with header text as fallback.
+- Each managed tab is a Google Sheets Table (`addTable`) covering the managed columns. Its id is stored in `sheet_tabs.table_id`; rows are added inside the table or inserted at its end with the table range updated. Do not overwrite table `rowsProperties` or custom user column properties. The Status column uses a `DROPDOWN` table column type.
+- Table metadata arrives through `spreadsheets.get` only when the field mask includes `sheets.tables`.
 - Row, column, and sheet developer metadata is not returned by `spreadsheets.get`. Always read it with `developerMetadata:search` (`searchDeveloperMetadata` in `google.ts`). This was a production bug that exhausted the metadata storage quota.
 - Deduplicate developer metadata by sheet, campaign, form, and key before creating more.
 - Website writes happen in the background and set `campaign_sheets.sync_pending`. `syncCampaign` clears the flag before reading and only releases its lease if the flag is still clear, so edits made during a run trigger one more pass.

@@ -1,8 +1,10 @@
 ---
 import { getDrizzle } from "@db/drizzle";
+import { campaignSheets } from "@db/schema";
 import Layout from "@layouts/Layout.astro";
 import ApplicationsTable from "@components/ApplicationsTable.svelte";
 import { useTranslations } from "@i18n/index";
+import { spreadsheetUrl } from "@lib/sheets/google";
 
 const db = getDrizzle();
 const locale = Astro.locals.locale;
@@ -26,6 +28,11 @@ const groups = await db.query.groups.findMany({
     columns: { id: true, title: true },
     orderBy: { title: "asc" },
 });
+const sheetLinks = (
+    await db
+        .select({ campaignId: campaignSheets.campaignId, spreadsheetId: campaignSheets.spreadsheetId })
+        .from(campaignSheets)
+).map(({ campaignId, spreadsheetId }) => ({ campaignId, url: spreadsheetUrl(spreadsheetId) }));
 ---
 
 <Layout title={t("admin.applications.title")}>
@@ -37,8 +44,10 @@ const groups = await db.query.groups.findMany({
                 campaigns={campaigns}
                 teachers={teachers}
                 groups={groups}
+                sheetLinks={sheetLinks}
                 allowGroupCreate
                 allowStatusEdit
+                allowSheetLink
                 fillHeight
                 {locale}
                 client:load

@@ -232,6 +232,7 @@ export const sheetTabs = sqliteTable(
             .references(() => forms.id, { onDelete: "cascade" }),
         sheetId: integer("sheet_id").notNull(),
         title: text("title").notNull(),
+        tableId: text("table_id"),
         layout: text("layout", { mode: "json" }).$type<SheetColumn[]>().notNull().default([]),
     },
     (t) => [

@@ -12,9 +12,13 @@ import { exchangeOAuthCode, fetchGoogleEmail, SheetsConfigError } from "@lib/she
 const STATE_COOKIE = "sheets_oauth_state";
 const SHEETS_SCOPE = "openid email https://www.googleapis.com/auth/spreadsheets";
 
-function editorPath(locale: Parameters<typeof localizePath>[0], campaignId: number, params: Record<string, string>) {
+function applicationsPath(
+    locale: Parameters<typeof localizePath>[0],
+    campaignId: number,
+    params: Record<string, string>,
+) {
     const query = new URLSearchParams({ campaign: String(campaignId), ...params });
-    return `${localizePath(locale, "/admin/campaigns/editor")}?${query}`;
+    return `${localizePath(locale, "/admin/applications")}?${query}`;
 }
 
 export const GET = (async (context) => {
@@ -36,7 +40,9 @@ export const GET = (async (context) => {
         if (!campaign) return new Response(null, { status: 400 });
 
         if (!env.SHEETS_TOKEN_KEY || !env.GOOGLE_CLIENT_SECRET) {
-            return context.redirect(editorPath(context.locals.locale, campaignId, { sheetError: "notConfigured" }));
+            return context.redirect(
+                applicationsPath(context.locals.locale, campaignId, { sheetError: "notConfigured" }),
+            );
         }
 
         const nonce = crypto.randomUUID();
@@ -67,7 +73,7 @@ export const GET = (async (context) => {
     if (!nonce || nonce !== context.url.searchParams.get("state") || !code || !Number.isInteger(campaignId)) {
         logErrorEvent({ source: "server", type: "auth_google_sheets_bad_state", path: context.url.pathname });
         if (Number.isInteger(campaignId) && campaignId > 0) {
-            return context.redirect(editorPath(context.locals.locale, campaignId, { sheetError: "oauth" }));
+            return context.redirect(applicationsPath(context.locals.locale, campaignId, { sheetError: "oauth" }));
         }
         return new Response(null, { status: 400 });
     }
@@ -80,7 +86,7 @@ export const GET = (async (context) => {
                 type: "auth_google_sheets_no_refresh_token",
                 path: context.url.pathname,
             });
-            return context.redirect(editorPath(context.locals.locale, campaignId, { sheetError: "oauth" }));
+            return context.redirect(applicationsPath(context.locals.locale, campaignId, { sheetError: "oauth" }));
         }
         const googleEmail = await fetchGoogleEmail(tokens.accessToken);
         const encrypted = await encryptToken(tokens.refreshToken);
@@ -98,7 +104,7 @@ export const GET = (async (context) => {
                 target: googleSheetsConnections.userId,
                 set: { googleEmail, refreshToken: encrypted, status: "active" },
             });
-        // Reconnecting from a campaign's panel also hands that campaign's link to this admin.
+        // Reconnecting hands the campaign's link to the admin who authorized it.
         await db
             .update(campaignSheets)
             .set({ connectionUserId: user.id })
@@ -112,8 +118,8 @@ export const GET = (async (context) => {
             message: error instanceof Error ? error.message : String(error),
         });
         const code = error instanceof SheetsConfigError ? "notConfigured" : "oauth";
-        return context.redirect(editorPath(context.locals.locale, campaignId, { sheetError: code }));
+        return context.redirect(applicationsPath(context.locals.locale, campaignId, { sheetError: code }));
     }
 
-    return context.redirect(editorPath(context.locals.locale, campaignId, { sheet: "connected" }));
+    return context.redirect(applicationsPath(context.locals.locale, campaignId, { sheet: "connected" }));
 }) satisfies APIRoute;

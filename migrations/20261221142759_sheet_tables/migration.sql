@@ -1,0 +1,1 @@
+ALTER TABLE `sheet_tabs` ADD `table_id` text;

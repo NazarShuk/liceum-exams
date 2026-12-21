@@ -14,6 +14,8 @@
     import type { Locale } from "@i18n/config";
     import { translate, translateMessage } from "@i18n/index";
     import type { MessageKey } from "@i18n/index";
+    import SheetLinkButton from "./SheetLinkButton.svelte";
+    import SheetModal from "./SheetModal.svelte";
 
     type User = typeof users.$inferSelect;
     type Form = typeof forms.$inferSelect;
@@ -32,10 +34,12 @@
         campaigns,
         teachers = [],
         groups = [],
+        sheetLinks = [],
         allowDelete = true,
         allowGroupCreate = false,
         allowGroupRemove = false,
         allowStatusEdit = false,
+        allowSheetLink = false,
         allProfiles = false,
         groupId = null,
         fillHeight = false,
@@ -45,10 +49,12 @@
         campaigns: CampaignWithProfiles[];
         teachers?: User[];
         groups?: { id: number; title: string }[];
+        sheetLinks?: { campaignId: number; url: string }[];
         allowDelete?: boolean;
         allowGroupCreate?: boolean;
         allowGroupRemove?: boolean;
         allowStatusEdit?: boolean;
+        allowSheetLink?: boolean;
         allProfiles?: boolean;
         groupId?: number | null;
         fillHeight?: boolean;
@@ -440,16 +446,32 @@
     }
 
     let hiddenColumns = $state<string[]>([]);
+    // svelte-ignore state_referenced_locally
+    let linkedSheets = $state<Record<number, string>>(
+        Object.fromEntries(sheetLinks.map((link) => [link.campaignId, link.url])),
+    );
+    let sheetModalCampaignId = $state<number | null>(null);
+
+    function handleSheetLinked(url: string | null) {
+        const campaignId = sheetModalCampaignId;
+        if (campaignId == null) return;
+        const next = { ...linkedSheets };
+        if (url) next[campaignId] = url;
+        else delete next[campaignId];
+        linkedSheets = next;
+    }
 
     onMount(() => {
         if (allProfiles) return;
         const url = new URL(location.toString());
+        const openSheetModal = allowSheetLink && (url.searchParams.has("sheet") || url.searchParams.has("sheetError"));
         if (url.searchParams.has("campaign")) {
             const campaignId = Number(url.searchParams.get("campaign"));
             const foundCampaign = campaigns.find((campaign) => campaign.id === campaignId);
             if (foundCampaign) {
                 selectedCampaignId = campaignId;
-                selectedProfileId = foundCampaign.profiles[0].id;
+                selectedProfileId = foundCampaign.profiles[0]?.id ?? null;
+                if (openSheetModal) sheetModalCampaignId = campaignId;
             }
         }
     });
@@ -457,7 +479,7 @@
 
 <div class={`flex min-h-0 flex-col ${fillHeight ? "flex-1" : ""}`}>
     {#if !allProfiles}
-        <div class="mb-4 flex shrink-0 flex-row gap-4">
+        <div class="mb-4 flex shrink-0 flex-row flex-wrap gap-4">
             <label class="flex flex-col gap-1">
                 {t("table.campaign")}
                 <select onchange={handleCampaignChange} bind:value={selectedCampaignId}>
@@ -480,6 +502,15 @@
                         {/each}
                     </select>
                 </label>
+            {/if}
+
+            {#if allowSheetLink && selectedCampaignId}
+                <SheetLinkButton
+                    linkedUrl={linkedSheets[selectedCampaignId] ?? null}
+                    {locale}
+                    onLink={() => (sheetModalCampaignId = selectedCampaignId)}
+                    onManage={() => (sheetModalCampaignId = selectedCampaignId)}
+                />
             {/if}
         </div>
     {/if}
@@ -847,4 +878,13 @@
             </div>
         </div>
     </div>
+{/if}
+
+{#if sheetModalCampaignId !== null}
+    <SheetModal
+        campaignId={sheetModalCampaignId}
+        {locale}
+        onClose={() => (sheetModalCampaignId = null)}
+        onLinkedChange={handleSheetLinked}
+    />
 {/if}

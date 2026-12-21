@@ -22,6 +22,7 @@ import {
     type DeveloperMetadata,
     getAccessToken,
     getSpreadsheet,
+    type SpreadsheetMeta,
     searchDeveloperMetadata,
     SheetsApiError,
     SheetsAuthError,
@@ -63,6 +64,18 @@ import {
 } from "./layout";
 import { columnLetter, formatAnswer, formatTimestamp, quoteSheetTitle, rangeForCell } from "./format";
 import { cellToString, decideField, isValidSheetValue, normalizeNotes, normalizeStatus } from "./merge";
+import {
+    addTableRequest,
+    buildTableColumnProperties,
+    insertTableRowsRequest,
+    type ManagedTable,
+    replyAddedTableId,
+    sameTableRange,
+    type TableRange,
+    tableRange,
+    uniqueTableName,
+    updateTableRangeRequest,
+} from "./tables";
 import type { SheetColumn, SheetEditableField, SheetRunSummary, SheetSyncResult, SheetWarning } from "./types";
 
 const LEASE_MS = 4 * 60 * 1000;
@@ -83,6 +96,8 @@ type TabDef = {
     title: string;
     rowCount: number;
     columnCount: number;
+    tableId: string | null;
+    table?: ManagedTable;
 };
 
 type TabSheet = {
@@ -492,10 +507,142 @@ async function ensureLayout(
             title: item.title,
             rowCount: item.rowCount,
             columnCount: item.columnCount,
+            tableId: item.stored?.tableId ?? null,
         });
     }
 
     return tabs;
+}
+
+async function ensureTables(
+    db: Db,
+    accessToken: string,
+    spreadsheetId: string,
+    tablesSpreadsheet: SpreadsheetMeta,
+    campaignId: number,
+    tabs: TabDef[],
+    tabSheets: Map<number, TabSheet>,
+): Promise<void> {
+    const sheetsById = new Map(
+        (tablesSpreadsheet.sheets ?? []).map((sheet) => [sheet.properties.sheetId, sheet] as const),
+    );
+    const usedNames = new Set<string>();
+    for (const sheet of tablesSpreadsheet.sheets ?? []) {
+        for (const table of sheet.tables ?? []) {
+            if (table.name) usedNames.add(table.name.toLowerCase());
+        }
+    }
+
+    for (const tab of tabs) {
+        const rows = tabSheets.get(tab.formId)?.rows ?? [];
+        const headerRow = rows[0] ?? [];
+        const managedColumns = [...tab.colIndex.values()];
+        if (managedColumns.length === 0) continue;
+        const minColumn = Math.min(...managedColumns);
+        const maxColumn = Math.max(...managedColumns);
+        const managedKeyByColumn = new Map<number, string>();
+        for (const [key, index] of tab.colIndex) managedKeyByColumn.set(index, key);
+
+        const sheetInfo = sheetsById.get(tab.sheetId);
+        const tables = sheetInfo?.tables ?? [];
+        let existing = tab.tableId ? tables.find((table) => table.tableId === tab.tableId) : undefined;
+        if (!existing) {
+            // Recover after reconnecting or when local sync state was lost.
+            existing = tables.find((table) => {
+                if (!table.tableId) return false;
+                const range = tableRange(table);
+                return (
+                    range != null &&
+                    range.startRowIndex === 0 &&
+                    range.startColumnIndex <= maxColumn &&
+                    range.endColumnIndex >= minColumn + 1
+                );
+            });
+            if (existing?.tableId) {
+                tab.tableId = existing.tableId;
+                await db
+                    .update(sheetTabs)
+                    .set({ tableId: existing.tableId })
+                    .where(and(eq(sheetTabs.campaignId, campaignId), eq(sheetTabs.formId, tab.formId)));
+            }
+        }
+        const existingRange = existing ? tableRange(existing) : null;
+
+        let maxManagedRow = 0;
+        for (let rowIndex = 1; rowIndex < rows.length; rowIndex++) {
+            const row = rows[rowIndex] ?? [];
+            if (managedColumns.some((column) => cellToString(row[column]) !== "")) maxManagedRow = rowIndex;
+        }
+        const neededEndRow = Math.max(2, maxManagedRow + 1);
+
+        if (!existing || !existingRange || !existing.tableId) {
+            const range: TableRange = {
+                sheetId: tab.sheetId,
+                startRowIndex: 0,
+                endRowIndex: neededEndRow,
+                startColumnIndex: minColumn,
+                endColumnIndex: maxColumn + 1,
+            };
+            const name = uniqueTableName(tab.form.title || tab.title, usedNames);
+            usedNames.add(name.toLowerCase());
+            const { properties } = buildTableColumnProperties({
+                startColumn: range.startColumnIndex,
+                endColumn: range.endColumnIndex,
+                headerRow,
+                managedKeyByColumn,
+            });
+            const response = await batchUpdate(spreadsheetId, accessToken, [addTableRequest(name, range, properties)]);
+            const tableId = replyAddedTableId(response);
+            await db
+                .update(sheetTabs)
+                .set({ tableId })
+                .where(and(eq(sheetTabs.campaignId, campaignId), eq(sheetTabs.formId, tab.formId)));
+            tab.tableId = tableId;
+            tab.table = { tableId, name, range, columnProperties: properties, footerRows: 0 };
+            continue;
+        }
+
+        const range: TableRange = {
+            sheetId: tab.sheetId,
+            startRowIndex: 0,
+            endRowIndex: Math.max(existingRange.endRowIndex, neededEndRow),
+            startColumnIndex: Math.min(existingRange.startColumnIndex, minColumn),
+            endColumnIndex: Math.max(existingRange.endColumnIndex, maxColumn + 1),
+        };
+        const { properties, changed: propertiesChanged } = buildTableColumnProperties({
+            startColumn: range.startColumnIndex,
+            endColumn: range.endColumnIndex,
+            headerRow,
+            managedKeyByColumn,
+            existing: existing.columnProperties ?? [],
+            previousStartColumn: existingRange.startColumnIndex,
+        });
+        const rangeChanged = !sameTableRange(existingRange, range);
+        if (rangeChanged || propertiesChanged) {
+            const fields = [rangeChanged ? "range" : "", propertiesChanged ? "columnProperties" : ""]
+                .filter(Boolean)
+                .join(",");
+            await batchUpdate(spreadsheetId, accessToken, [
+                {
+                    updateTable: {
+                        table: {
+                            tableId: existing.tableId,
+                            ...(rangeChanged ? { range } : {}),
+                            ...(propertiesChanged ? { columnProperties: properties } : {}),
+                        },
+                        fields,
+                    },
+                },
+            ]);
+        }
+        tab.table = {
+            tableId: existing.tableId,
+            name: existing.name ?? tab.title,
+            range,
+            columnProperties: properties,
+            footerRows: existing.rowsProperties?.footerColorStyle != null ? 1 : 0,
+        };
+    }
 }
 
 async function performSync(
@@ -600,6 +747,11 @@ async function performSync(
         });
     });
 
+    // Column inserts done by ensureLayout may have adjusted table ranges, so
+    // table metadata is read again before any row placement decisions.
+    const tablesSpreadsheet = await getSpreadsheet(link.spreadsheetId, accessToken);
+    await ensureTables(db, accessToken, link.spreadsheetId, tablesSpreadsheet, campaignId, tabs, tabSheets);
+
     const studentUser = alias(users, "sheet_student");
     const guardianUser = alias(users, "sheet_guardian");
     const appRows = (await db
@@ -698,10 +850,47 @@ async function performSync(
     let pulledCount = 0;
     const nowIso = new Date().toISOString();
 
+    type RowAllocator = {
+        tab: TabDef;
+        freeRows: number[];
+        freePointer: number;
+        appendCount: number;
+        fallbackNextRow: number;
+    };
+    const rowAllocators = new Map<number, RowAllocator>();
+    for (const [formId, sheet] of tabSheets) {
+        const tab = sheet.tab;
+        const freeRows: number[] = [];
+        if (tab.table) {
+            const dataEndRow = tab.table.range.endRowIndex - tab.table.footerRows;
+            for (let rowIndex = tab.table.range.startRowIndex + 1; rowIndex < dataEndRow; rowIndex++) {
+                const row = sheet.rows[rowIndex] ?? [];
+                if (row.every((cell) => cellToString(cell) === "")) freeRows.push(rowIndex);
+            }
+        }
+        rowAllocators.set(formId, {
+            tab,
+            freeRows,
+            freePointer: 0,
+            appendCount: 0,
+            fallbackNextRow: sheet.lastUsedRowIndex + 1,
+        });
+    }
+    const allocateRow = (allocator: RowAllocator): number => {
+        if (allocator.freePointer < allocator.freeRows.length) {
+            return allocator.freeRows[allocator.freePointer++];
+        }
+        if (allocator.tab.table) {
+            const appendStart = allocator.tab.table.range.endRowIndex - allocator.tab.table.footerRows;
+            return appendStart + allocator.appendCount++;
+        }
+        return allocator.fallbackNextRow++;
+    };
+
     for (const [formId, sheet] of tabSheets) {
         const tab = sheet.tab;
         const apps = appsByTab.get(formId) ?? [];
-        let nextRowIndex = sheet.lastUsedRowIndex + 1;
+        const allocator = rowAllocators.get(formId);
 
         for (const app of apps) {
             const base = baseById.get(app.id) ?? null;
@@ -744,7 +933,7 @@ async function performSync(
             }
 
             if (!entry) {
-                const rowIndex = nextRowIndex++;
+                const rowIndex = allocator ? allocateRow(allocator) : sheet.lastUsedRowIndex + 1;
                 for (const column of tab.columns) {
                     queueWrite(tab, rowIndex, column.key, siteValues.get(column.key) ?? "");
                 }
@@ -899,25 +1088,43 @@ async function performSync(
         }
     }
 
-    // Grow grids first so every write lands inside the sheet.
-    const appendRequests: unknown[] = [];
+    // New rows go inside the table when possible, otherwise rows are inserted at
+    // the table's end and the table range is extended before writing values.
+    const structuralRequests: unknown[] = [];
     for (const tab of tabs) {
-        let maxRowIndex = -1;
-        for (const write of writeMap.values()) {
-            if (write.tab.sheetId === tab.sheetId && write.rowIndex > maxRowIndex) maxRowIndex = write.rowIndex;
-        }
-        if (maxRowIndex >= tab.rowCount) {
-            appendRequests.push({
-                appendDimension: {
-                    sheetId: tab.sheetId,
-                    dimension: "ROWS",
-                    length: maxRowIndex + 1 - tab.rowCount,
-                },
-            });
-            tab.rowCount = maxRowIndex + 1;
+        const allocator = rowAllocators.get(tab.formId);
+        if (tab.table && allocator && allocator.appendCount > 0) {
+            const count = allocator.appendCount;
+            const oldEnd = tab.table.range.endRowIndex;
+            const insertIndex = oldEnd - tab.table.footerRows;
+            if (insertIndex >= tab.rowCount) {
+                structuralRequests.push({
+                    appendDimension: { sheetId: tab.sheetId, dimension: "ROWS", length: count },
+                });
+            } else {
+                structuralRequests.push(insertTableRowsRequest(tab.sheetId, insertIndex, count));
+            }
+            tab.table.range = { ...tab.table.range, endRowIndex: oldEnd + count };
+            structuralRequests.push(updateTableRangeRequest(tab.table.tableId, tab.table.range));
+            tab.rowCount += count;
+        } else if (!tab.table) {
+            let maxRowIndex = -1;
+            for (const write of writeMap.values()) {
+                if (write.tab.sheetId === tab.sheetId && write.rowIndex > maxRowIndex) maxRowIndex = write.rowIndex;
+            }
+            if (maxRowIndex >= tab.rowCount) {
+                structuralRequests.push({
+                    appendDimension: {
+                        sheetId: tab.sheetId,
+                        dimension: "ROWS",
+                        length: maxRowIndex + 1 - tab.rowCount,
+                    },
+                });
+                tab.rowCount = maxRowIndex + 1;
+            }
         }
     }
-    if (appendRequests.length > 0) await batchUpdate(link.spreadsheetId, accessToken, appendRequests);
+    if (structuralRequests.length > 0) await batchUpdate(link.spreadsheetId, accessToken, structuralRequests);
 
     await batchUpdateValues(
         link.spreadsheetId,

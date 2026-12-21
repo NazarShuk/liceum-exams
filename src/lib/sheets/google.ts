@@ -3,6 +3,10 @@ import { decryptToken } from "./crypto";
 
 const SHEETS_API = "https://sheets.googleapis.com/v4";
 
+export function spreadsheetUrl(spreadsheetId: string): string {
+    return `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`;
+}
+
 export type SheetGridProperties = {
     rowCount?: number;
     columnCount?: number;
@@ -16,8 +20,37 @@ export type SheetProperties = {
     gridProperties?: SheetGridProperties;
 };
 
+export type GridRange = {
+    sheetId?: number;
+    startRowIndex?: number;
+    endRowIndex?: number;
+    startColumnIndex?: number;
+    endColumnIndex?: number;
+};
+
+export type TableColumnProperties = {
+    columnIndex?: number;
+    columnName?: string;
+    columnType?: string;
+    dataValidationRule?: {
+        condition?: {
+            type?: string;
+            values?: { userEnteredValue?: string }[];
+        };
+    };
+};
+
+export type SheetTable = {
+    tableId?: string;
+    name?: string;
+    range?: GridRange;
+    rowsProperties?: Record<string, unknown>;
+    columnProperties?: TableColumnProperties[];
+};
+
 export type SheetInfo = {
     properties: SheetProperties;
+    tables?: SheetTable[];
 };
 
 export type DeveloperMetadataLocation = {
@@ -177,7 +210,7 @@ async function api<T>(url: string, accessToken: string, init?: RequestInit): Pro
 }
 
 export async function getSpreadsheet(spreadsheetId: string, accessToken: string): Promise<SpreadsheetMeta> {
-    const fields = "properties(title,timeZone),sheets.properties,developerMetadata";
+    const fields = "properties(title,timeZone),sheets.properties,sheets.tables";
     const query = new URLSearchParams({ fields });
     return api<SpreadsheetMeta>(
         `${SHEETS_API}/spreadsheets/${encodeURIComponent(spreadsheetId)}?${query}`,

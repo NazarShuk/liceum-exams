@@ -4,7 +4,6 @@
     import type { campaigns, forms as formsType, profiles } from "@db/schema";
     import ProfileDisplay from "./ProfileDisplay.svelte";
     import ProfileEditor from "./ProfileEditor.svelte";
-    import SheetSyncPanel from "./SheetSyncPanel.svelte";
     import { localizePath } from "@i18n/config";
     import type { Locale } from "@i18n/config";
     import { translate, translateMessage } from "@i18n/index";
@@ -246,12 +245,6 @@
             </button>
         {/if}
     </div>
-
-    {#if campaign.id > 0}
-        {#key campaign.id}
-            <SheetSyncPanel campaignId={campaign.id} {locale} />
-        {/key}
-    {/if}
 
     {#if editingProfileId !== null}
         <div class="modal-backdrop z-60" role="presentation" onclick={closeProfileEditor}>

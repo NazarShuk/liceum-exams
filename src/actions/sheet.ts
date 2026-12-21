@@ -20,6 +20,7 @@ import {
     SheetsApiError,
     SheetsAuthError,
     SheetsConfigError,
+    spreadsheetUrl,
 } from "@lib/sheets/google";
 import { INITIAL_SHEET_TITLE } from "@lib/sheets/layout";
 import { isValidSheetValue } from "@lib/sheets/merge";
@@ -31,10 +32,6 @@ type Db = ReturnType<typeof getDrizzle>;
 function requireAdmin(user: { id: number; role: string } | undefined) {
     if (!user || user.role !== "admin") throw new ActionError({ code: "UNAUTHORIZED" });
     return user;
-}
-
-function spreadsheetUrl(spreadsheetId: string) {
-    return `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`;
 }
 
 function parseSpreadsheetId(input: string): string | null {
