@@ -4,12 +4,14 @@
     import { localizePath } from "@i18n/config";
     import type { Locale } from "@i18n/config";
     import type { RoadmapStepView } from "@lib/roadmap";
+    import type { CampaignEmbedData } from "@lib/markdown";
     import { translate, translateMessage } from "@i18n/index";
     import type { MessageKey } from "@i18n/index";
     import RoadmapStepEditor from "./RoadmapStepEditor.svelte";
 
     const {
         steps,
+        campaigns,
         completedIds,
         isAuthenticated,
         isAdmin,
@@ -17,6 +19,7 @@
         locale,
     }: {
         steps: RoadmapStepView[];
+        campaigns: CampaignEmbedData[];
         completedIds: number[];
         isAuthenticated: boolean;
         isAdmin: boolean;
@@ -220,6 +223,7 @@
                 <div class={`flex w-full ${onRight ? "md:justify-end" : "md:justify-start"}`}>
                     <article
                         class={`card flex min-h-48 w-full flex-col p-6 sm:min-h-56 md:w-[46%] ${step.hidden ? "border-dotted opacity-75" : ""}`}
+                        style={`--card-accent: var(--color-${isCompleted ? "liceum-green" : "liceum-blue"})`}
                     >
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="flex min-w-0 items-start gap-3">
@@ -415,6 +419,7 @@
                     <RoadmapStepEditor
                         bind:this={stepEditor}
                         loadedStep={editingStep}
+                        {campaigns}
                         {locale}
                         onSaved={handleSaved}
                         onDeleted={handleDeleted}

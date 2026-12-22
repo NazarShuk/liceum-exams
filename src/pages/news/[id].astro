@@ -1,7 +1,8 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import { getDrizzle } from "@db/drizzle";
-import { carta } from "@lib/markdown";
+import { createCarta } from "@lib/markdown";
+import { loadCampaignEmbedData } from "@lib/campaigns";
 import { dbTimestamp, parseDbDate } from "@lib/dates";
 import { users } from "@db/schema";
 import { eq } from "drizzle-orm";
@@ -22,7 +23,8 @@ if (!item || (item.hidden && !isAdmin)) {
     return new Response(null, { status: 404 });
 }
 
-const html = carta.renderSSR(item.content);
+const campaigns = await loadCampaignEmbedData();
+const html = createCarta(locale, { campaigns }).renderSSR(item.content);
 if (Astro.locals.user) {
     await db
         .update(users)

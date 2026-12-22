@@ -380,6 +380,38 @@ h4 {
     margin: 2rem 0;
 }
 
+/* Campaign profile cards embedded from Markdown (:::campaign{id=...}). */
+.campaign-profiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+}
+
+.campaign-profiles .campaign-profile-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    border-color: var(--color-liceum-blue);
+    background-color: color-mix(in srgb, var(--color-liceum-blue) 5%, var(--color-card));
+}
+
+.campaign-profile-card h4 {
+    margin-top: 0;
+    font-size: 1.125rem;
+    line-height: 1.4;
+}
+
+.campaign-profile-card .campaign-profile-description {
+    color: color-mix(in srgb, var(--color-black) 70%, transparent);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.markdown-body .campaign-profiles-empty {
+    color: color-mix(in srgb, var(--color-black) 60%, transparent);
+    font-style: italic;
+}
+
 /* Long-form reading typography for the individual news page. */
 .news-article {
     color: color-mix(in srgb, var(--color-black) 88%, transparent);

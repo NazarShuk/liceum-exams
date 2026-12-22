@@ -3,6 +3,7 @@
     import { onMount } from "svelte";
     import { MarkdownEditor } from "carta-md";
     import { createCarta } from "@lib/markdown";
+    import type { CampaignEmbedData } from "@lib/markdown";
     import type { RoadmapStepData, RoadmapStepView } from "@lib/roadmap";
     import { localizePath } from "@i18n/config";
     import type { Locale } from "@i18n/config";
@@ -11,19 +12,21 @@
 
     const {
         loadedStep,
+        campaigns,
         locale,
         onSaved,
         onDeleted,
         onCancel,
     }: {
         loadedStep: RoadmapStepData | undefined;
+        campaigns: CampaignEmbedData[];
         locale: Locale;
         onSaved?: (step: RoadmapStepView) => void;
         onDeleted?: (stepId: number) => void;
         onCancel?: () => void;
     } = $props();
     const t = (key: MessageKey, params?: Record<string, string | number>) => translate(locale, key, params);
-    const carta = createCarta(locale);
+    const carta = createCarta(locale, { campaigns });
 
     let item = $state({
         // svelte-ignore state_referenced_locally

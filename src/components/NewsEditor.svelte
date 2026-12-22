@@ -4,6 +4,7 @@
     import type { news } from "@db/schema";
     import { MarkdownEditor } from "carta-md";
     import { createCarta } from "@lib/markdown";
+    import type { CampaignEmbedData } from "@lib/markdown";
     import { localizePath } from "@i18n/config";
     import type { Locale } from "@i18n/config";
     import { translate, translateMessage } from "@i18n/index";
@@ -11,9 +12,13 @@
 
     type News = typeof news.$inferSelect;
 
-    const { loadedNews, locale }: { loadedNews: News | undefined; locale: Locale } = $props();
+    const {
+        loadedNews,
+        campaigns,
+        locale,
+    }: { loadedNews: News | undefined; campaigns: CampaignEmbedData[]; locale: Locale } = $props();
     const t = (key: MessageKey, params?: Record<string, string | number>) => translate(locale, key, params);
-    const carta = createCarta(locale);
+    const carta = createCarta(locale, { campaigns });
 
     let item = $state({
         // svelte-ignore state_referenced_locally

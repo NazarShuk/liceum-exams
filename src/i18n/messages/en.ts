@@ -386,6 +386,12 @@ export const en: Record<keyof typeof uk, string> = {
     "formEditor.copySuffix": " (Copy)",
 
     "editor.horizontalRule": "Horizontal rule",
+    "editor.campaignProfiles": "Campaign profiles",
+    "editor.campaignPickerTitle": "Insert campaign profiles",
+    "editor.campaignPickerSearch": "Search campaigns",
+    "editor.campaignPickerEmpty": "No campaigns with profiles to choose from yet.",
+    "markdown.campaignNotFound": "Campaign with ID {id} was not found.",
+    "markdown.campaignEmpty": "This campaign has no profiles yet.",
 
     "table.student": "Student",
     "table.studentBirthDate": "Student date of birth",

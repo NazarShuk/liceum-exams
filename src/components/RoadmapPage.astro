@@ -4,7 +4,8 @@ import RoadmapList from "@components/RoadmapList.svelte";
 import { getDrizzle } from "@db/drizzle";
 import { roadmapProgress } from "@db/schema";
 import { eq } from "drizzle-orm";
-import { carta } from "@lib/markdown";
+import { createCarta } from "@lib/markdown";
+import { loadCampaignEmbedData } from "@lib/campaigns";
 import type { RoadmapStepView } from "@lib/roadmap";
 import { useTranslations } from "@i18n/index";
 
@@ -33,6 +34,9 @@ const completedIds = user
       ).map((row) => row.stepId)
     : [];
 
+const campaigns = await loadCampaignEmbedData();
+const renderCarta = createCarta(locale, { campaigns });
+
 const stepViews: RoadmapStepView[] = steps.map((step) => ({
     id: step.id,
     title: step.title,
@@ -40,7 +44,7 @@ const stepViews: RoadmapStepView[] = steps.map((step) => ({
     details: step.details,
     dateLabel: step.dateLabel,
     hidden: step.hidden,
-    detailsHtml: step.details.trim() ? carta.renderSSR(step.details) : "",
+    detailsHtml: step.details.trim() ? renderCarta.renderSSR(step.details) : "",
 }));
 ---
 
@@ -53,6 +57,7 @@ const stepViews: RoadmapStepView[] = steps.map((step) => ({
 
         <RoadmapList
             steps={stepViews}
+            {campaigns}
             {completedIds}
             isAuthenticated={!!user}
             {isAdmin}

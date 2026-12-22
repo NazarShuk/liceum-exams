@@ -383,6 +383,12 @@ export const uk = {
     "formEditor.copySuffix": " (Копія)",
 
     "editor.horizontalRule": "Горизонтальна лінія",
+    "editor.campaignProfiles": "Профілі кампанії",
+    "editor.campaignPickerTitle": "Додати профілі кампанії",
+    "editor.campaignPickerSearch": "Пошук кампаній",
+    "editor.campaignPickerEmpty": "Ще немає кампаній із профілями для вибору.",
+    "markdown.campaignNotFound": "Кампанію з ID {id} не знайдено.",
+    "markdown.campaignEmpty": "У цій кампанії ще немає профілів.",
 
     "table.student": "Учень",
     "table.studentBirthDate": "Дата народження учня",
