@@ -3,13 +3,21 @@ import promoVideo from "../assets/promo-web.mp4";
 import { localizePath } from "@i18n/config";
 import { useTranslations } from "@i18n/index";
 
+interface Props {
+    className?: string;
+}
+
+const { className = "mt-10 sm:mt-12" } = Astro.props;
 const locale = Astro.locals.locale;
 const t = useTranslations(locale);
 ---
 
 <a
     href={localizePath(locale, "/roadmap")}
-    class="roadmap-preview has-video group relative mt-10 block overflow-hidden rounded border-2 border-liceum-blue focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-liceum-blue sm:mt-12"
+    class:list={[
+        "roadmap-preview has-video group relative block overflow-hidden rounded border-2 border-liceum-blue focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-liceum-blue",
+        className,
+    ]}
 >
     <span class="roadmap-preview-fallback" aria-hidden="true"></span>
     <video
